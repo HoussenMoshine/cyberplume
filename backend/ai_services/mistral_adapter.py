@@ -1,8 +1,7 @@
-import asyncio
 import logging
 from typing import List
 
-from mistralai import Mistral
+from mistralai.client import Mistral
 
 from ..config import settings
 from .ai_adapter import AIAdapter
@@ -20,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 class MistralAdapter(AIAdapter):
     def __init__(self, api_key: str, model: str = None):
-        # timeout_ms : le SDK 1.7 l'accepte au constructeur.
+        # Timeout au constructeur : toujours accepté par mistralai 3.11.
         self.client = Mistral(
             api_key=api_key, timeout_ms=settings.ai_timeout_seconds * 1000
         )
@@ -29,7 +28,7 @@ class MistralAdapter(AIAdapter):
 
     async def list_models(self) -> List[ModelInfo]:
         try:
-            response = await asyncio.to_thread(self.client.models.list)
+            response = await self.client.models.list_async()
         except Exception as e:
             status_code = normalize_status(getattr(e, "status_code", None))
             raise AIProviderError(
@@ -57,7 +56,7 @@ class MistralAdapter(AIAdapter):
                 else:
                     logger.warning(f"Skipping model data without id: {model_data}")
         else:
-            logger.warning(f"Unexpected response structure from Mistral models.list(): {response}")
+            logger.warning(f"Unexpected response structure from Mistral models.list_async(): {response}")
         logger.info(f"Successfully fetched {len(models)} models from Mistral.")
         return models
 
@@ -71,10 +70,9 @@ class MistralAdapter(AIAdapter):
         api_params = {
             "model": self.model,
             "messages": messages,
-            # safe_prompt est valide sur mistralai 1.7 (vérifié par
-            # introspection) ; il disparaît dans la migration 3.9, tâche
-            # SDK restante de la phase 4. Désactivé pour les styles
-            # explicites et le style personnalisé, comme avant.
+            # safe_prompt existe toujours dans mistralai 3.11 (vérifié par
+            # introspection de complete_async) : on le conserve, désactivé
+            # pour les styles explicites et le style personnalisé.
             "safe_prompt": not built.explicit,
         }
         if request.max_tokens is not None:

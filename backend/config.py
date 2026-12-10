@@ -25,9 +25,9 @@ class Settings(BaseSettings):
     # Modèles de repli si l'interface n'en sélectionne aucun. La source de vérité
     # reste le listing GET /api/models/{provider} ; ces valeurs ne sont là que
     # pour les appels programmatiques sans modèle explicite. Surchargeables par env.
-    default_gemini_model: str = Field(default="gemini-1.5-flash-latest", validation_alias="DEFAULT_GEMINI_MODEL")
+    default_gemini_model: str = Field(default="gemini-3.5-flash", validation_alias="DEFAULT_GEMINI_MODEL")
     default_mistral_model: str = Field(default="mistral-small-latest", validation_alias="DEFAULT_MISTRAL_MODEL")
-    default_openrouter_model: str = Field(default="openai/gpt-3.5-turbo", validation_alias="DEFAULT_OPENROUTER_MODEL")
+    default_openrouter_model: str = Field(default="openai/gpt-4o-mini", validation_alias="DEFAULT_OPENROUTER_MODEL")
 
     @field_validator('cyberplume_fernet_key', mode='before')
     @classmethod

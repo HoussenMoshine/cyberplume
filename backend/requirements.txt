@@ -3,8 +3,8 @@ uvicorn>=0.24.0
 pydantic>=2.6.0
 pydantic-settings>=2.0.3
 python-dotenv>=1.0.0
-mistralai==1.7.0
-google-generativeai>=0.3.0
+mistralai==3.11.0
+google-genai==2.33.0
 openai==1.78.1
 sqlalchemy>=2.0.23
 chardet>=5.0.0 # Ajouté pour la détection d'encodage

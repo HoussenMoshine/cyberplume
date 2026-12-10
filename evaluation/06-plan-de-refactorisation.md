@@ -315,14 +315,14 @@ Passer aux SDK actuels, unifier les prompts, rendre les appels robustes.
 
 ### Critères d'acceptation
 
-- [ ] Les trois providers génèrent du texte avec un prompt court. *(non vérifié en réel : aucun appel API pendant la phase 4a)*
-- [ ] Une clé invalide renvoie une erreur 401/502 claire, pas une chaîne `"Erreur…"`. *(implémenté via `AIProviderError`, non prouvé en réel)*
-- [ ] Un modèle inexistant renvoie une erreur explicite. *(implémenté via le mapping 404/`AIProviderError`, non prouvé en réel)*
+- [ ] Les trois providers génèrent du texte avec un prompt court. *(vérifié en réel le 10/12/2026 pour Gemini et OpenRouter ; Mistral bloqué par un 429 quota de compte sur small ET medium — modèles valides au listing)*
+- [x] Une clé invalide renvoie une erreur 401/502 claire, pas une chaîne `"Erreur…"`. *(vérifié en réel : 400 Google, 401 Mistral, 401 OpenRouter)*
+- [x] Un modèle inexistant renvoie une erreur explicite. *(vérifié en réel : 404 sur les anciens défauts retirés — `gemini-1.5-flash-latest`, `gemini-2.5-flash`, `openai/gpt-3.5-turbo`)*
 - [x] Aucun modèle n'est codé en dur dans les adaptateurs. *(défauts dans `backend/config.py`, surchargeables par env)*
 - [x] Le listing `/models/{provider}` alimente les valeurs par défaut du frontend. *(`defaultModel: null` → premier modèle du listing)*
 - [x] Un appel ne bloque pas la boucle d'événements (OpenRouter async). *(`httpx.AsyncClient` ; Gemini/Mistral `list_models` en `asyncio.to_thread`)*
 
-> **Phase 4a (hors-ligne, sans téléchargement) — faite :** `ai_services/prompt_builder.py` unique (tâche 1), `ai_services/base.py` avec `AIProviderError` + `GenerationRequest` interne (tâche 2), OpenRouter en `httpx` async avec un réessai (tâche 5, option 1 du §6 de `04`), modèles en dur supprimés adaptateurs **et** frontend (tâche 6), timeouts + erreurs normalisées + logs sans contenu des prompts (tâche 7, retry limité à OpenRouter). Prompt « scène » canonique = ancienne version Gemini pour les trois providers. Bug corrigé au passage : `CharacterContext` sans champ `backstory` faisait planter toute génération avec contexte personnage. **Restent les tâches 3 et 4** (migrations SDK `google-genai` et `mistralai` 3.9) : elles exigent des `pip install`, donc une autorisation explicite (bande passante). La troncature des longs chapitres (tâche 8) reste le chantier séparé décrit en `04` §8.
+> **Phase 4a (hors-ligne, sans téléchargement) — faite :** `ai_services/prompt_builder.py` unique (tâche 1), `ai_services/base.py` avec `AIProviderError` + `GenerationRequest` interne (tâche 2), OpenRouter en `httpx` async avec un réessai (tâche 5, option 1 du §6 de `04`), modèles en dur supprimés adaptateurs **et** frontend (tâche 6), timeouts + erreurs normalisées + logs sans contenu des prompts (tâche 7, retry limité à OpenRouter). Prompt « scène » canonique = ancienne version Gemini pour les trois providers. Bug corrigé au passage : `CharacterContext` sans champ `backstory` faisait planter toute génération avec contexte personnage. **Tâches 3 et 4 faites le 10/12/2026** (installs autorisés) : `google-genai` 2.33.0 (client par instance, `aio.models.*`, `types.SafetySetting`, `errors.APIError`) et `mistralai` 3.11.0 (`mistralai.client.Mistral`, `models.list_async` natif) ; `safe_prompt` **conservé** car toujours présent dans `complete_async` en 3.11 (l'hypothèse « supprimé » du plan était fausse) ; anciens SDK désinstallés du venv. Défauts vérifiés en réel via les listings + générations : `gemini-3.5-flash`, `mistral-small-latest` (429 quota compte, modèle valide), `openai/gpt-4o-mini`. La troncature des longs chapitres (tâche 8) reste le chantier séparé décrit en `04` §8.
 
 ### Effort
 
