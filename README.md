@@ -168,6 +168,19 @@ Suivez ces étapes si vous ne souhaitez pas utiliser Docker.
 
 ---
 
+## Lancement Rapide (script unique)
+
+Après l'installation (venv backend + `node_modules` frontend déjà en place), une seule commande démarre tout :
+
+```bash
+./lancer.sh            # backend + frontend dans le même terminal (Ctrl-C arrête tout)
+./lancer.sh --tmux     # session tmux "cyberplume" (détachable : Ctrl-b puis d)
+./lancer.sh --stop     # arrête ce qui a été lancé
+# Équivalents Makefile : make demarrer / make demarrer-tmux / make arreter
+```
+
+Le script vérifie l'environnement (venv, `node_modules`, `.env`, ports libres), attend la réponse réelle du backend (`GET /status`) avant de lancer le frontend, lie tout à `127.0.0.1` uniquement et journalise le backend dans `logs/backend.log`. Ouvrez ensuite <http://127.0.0.1:5173/> et saisissez la clé API au premier lancement.
+
 ## Lancement Manuel de l'Application
 
 1.  **Démarrez le Backend :**
