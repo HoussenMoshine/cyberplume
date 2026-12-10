@@ -1,5 +1,13 @@
 # Guide d'Intégration Modulaire des Services d'IA
 
+> **État au 10/12/2026 :** l’architecture réelle a évolué depuis ce document
+> (prompts centralisés dans `prompt_builder.py`, `GenerationRequest` interne,
+> erreurs normalisées `AIProviderError`, timeouts, défauts de modèles en
+> configuration — phase 4). **Pour ajouter un fournisseur aujourd’hui, suivre
+> [`ajout-fournisseur-ia.md`](ajout-fournisseur-ia.md), qui fait foi.** Le reste
+> de ce document décrit le patron d’origine (adaptateur + factory), toujours
+> conceptuellement valide.
+
 ## Table des Matières
 - [Guide d'Intégration Modulaire des Services d'IA](#guide-dintégration-modulaire-des-services-dia)
   - [Introduction](#introduction)

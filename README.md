@@ -32,7 +32,7 @@ CyberPlume offre une suite d'outils intégrés pour accompagner les écrivains �
     *   **Métadonnées :** Attribuez des informations détaillées (métadonnées) à vos chapitres et scènes pour une meilleure organisation.
     *   **Gestion des Personnages :** Un module dédié pour créer et gérer des fiches personnages détaillées (descriptions, traits, historique, etc.) et les lier à vos projets.
 *   **Intégration IA Configurable et Flexible :**
-    *   **Support Multi-Fournisseurs :** Connectez-vous à différents modèles d'IA via Gemini, Mistral, OpenRouter, et d'autres à venir, grâce à une architecture modulaire.
+    *   **Support Multi-Fournisseurs :** Connectez-vous à différents modèles d'IA via Gemini, Mistral, OpenRouter, et d'autres à venir, grâce à une architecture modulaire. Pour ajouter un fournisseur selon les normes actuelles du projet, voir [`docs/ajout-fournisseur-ia.md`](docs/ajout-fournisseur-ia.md).
     *   **Sélection Dynamique :** Choisissez facilement le fournisseur et le modèle IA que vous souhaitez utiliser via l'interface.
     *   **Personnalisation :** Ajustez les paramètres de l'IA (comme la température, la longueur maximale) et guidez le style de génération.
     *   **Gestion des Clés API Intégrée :** Configurez et gérez vos clés API pour les différents fournisseurs d'IA directement depuis l'interface de l'application, offrant une alternative sécurisée au stockage dans des fichiers `.env`.
