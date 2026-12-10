@@ -1,67 +1,85 @@
-from fastapi import FastAPI, HTTPException, Header, Depends, status
-from fastapi.middleware.cors import CORSMiddleware
-
-# Utilisation exclusive d'imports relatifs pour les modules locaux
-from .ai_services import AIAdapter, create_adapter
-from .config import settings
-# MODIFIÉ: GenerationRequest inclut maintenant aussi character_context
-from .models import GenerationRequest
-# MODIFIÉ: Ajout de l'import pour les routeurs export, scenes, analysis, style et agents
-from .routers import projects, characters, export, scenes, analysis, style, api_keys_config # agents supprimé, api_keys_config ajouté
-from .routers import projects, characters, export, scenes, analysis, style, api_keys_config, ideas # Ajout de ideas
-from .database import create_tables # Importer la fonction pour créer les tables
-import time
+from contextlib import asynccontextmanager
 import logging
 from typing import Optional # Ajouté pour Optional[str]
 
+from fastapi import FastAPI, HTTPException, Depends, status, APIRouter
+from fastapi.middleware.cors import CORSMiddleware
+
+# Utilisation exclusive d'imports relatifs pour les modules locaux
+from .ai_services import create_adapter
+from .config import settings
+from .schemas import GenerationRequest
+# Routeurs métier : projects, characters, export, scenes, analysis, style, api_keys_config, ideas
+from .routers import projects, chapters, characters, export, scenes, analysis, style, api_keys_config, ideas, auth
+from .database import create_tables, get_db # Importer la fonction pour créer les tables
+from .security import verify_api_key # Authentification par clé API partagée
+
 # Configure logging
 # logging.basicConfig(level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s') # Géré par log_config.yaml
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Cycle de vie de l'application (remplace `@app.on_event("startup")`)."""
+    logging.info("Application startup: Creating database tables...")
+    create_tables()
+    logging.info("Database tables checked/created.")
+    yield
+
 
 app = FastAPI(
     title="CyberPlume",
     description="API principale pour l'application CyberPlume",
     version="0.1.0",
-    debug=settings.debug
+    debug=settings.debug,
+    lifespan=lifespan,
+    # La documentation interactive n'est exposée qu'en développement.
+    docs_url="/docs" if settings.debug else None,
+    redoc_url="/redoc" if settings.debug else None,
+    openapi_url="/openapi.json" if settings.debug else None,
 )
-
-# Événement de démarrage pour créer les tables de la base de données
-@app.on_event("startup")
-async def startup_event():
-    logging.info("Application startup: Creating database tables...")
-    create_tables()
-    logging.info("Database tables checked/created.")
-# Cette parenthèse était en trop
 
 # Configuration du port
 import uvicorn
 if __name__ == "__main__":
     # Note: Ce bloc n'est généralement pas exécuté par uvicorn backend.main:app
     # Il est utile si on lance directement `python backend/main.py` (ce qui causerait des erreurs d'import relatif)
-    uvicorn.run("main:app", host="0.0.0.0", port=8080, reload=True) # Modifié pour correspondre à la commande uvicorn
-
-# Rate limiting
-last_access = {}
-RATE_LIMIT = 1  # 1 request per second
+    uvicorn.run("main:app", host="127.0.0.1", port=8080, reload=True)
 
 # Configuration CORS
+# Liste explicite : le serveur de développement Vite écoute sur 5173, joignable
+# via localhost ou 127.0.0.1. Aucun joker "*" (incompatible avec credentials).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"], # Assurez-vous que c'est le bon port frontend
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["*"]
 )
 
-# Inclure les routeurs
-app.include_router(projects.router)
-app.include_router(characters.router) # Inclusion du routeur pour les personnages
-app.include_router(export.router) # MODIFIÉ: Inclusion du routeur pour l'export
-app.include_router(scenes.router) # NOUVEAU: Inclusion du routeur pour les scènes (déjà présent, vérifié)
-app.include_router(analysis.router) # NOUVEAU: Inclusion du routeur pour l'analyse
-app.include_router(style.router) # NOUVEAU: Inclusion du routeur pour l'analyse de style
-app.include_router(api_keys_config.router) # NOUVEAU: Inclusion du routeur pour la configuration des clés API
-app.include_router(ideas.router, prefix="/ideas", tags=["ideas"]) # NOUVEAU: Inclusion du routeur pour la génération d'idées
+# Convention unique : toutes les routes métier vivent sous /api.
+# Un routeur parent évite de réécrire les chemins internes des routeurs.
+# Seuls /, /status (version minimale), /api/auth/* et la doc (en debug) restent
+# publics ; tout le reste exige une clé API ou une session.
+api = APIRouter(prefix="/api")
+
+# Authentification : publique par nature (login, logout, état de session).
+api.include_router(auth.router)
+
+_protected = [Depends(verify_api_key)]
+api.include_router(projects.router, dependencies=_protected)
+api.include_router(chapters.router, dependencies=_protected)
+api.include_router(characters.router, dependencies=_protected)
+api.include_router(export.router, dependencies=_protected)
+api.include_router(scenes.router, dependencies=_protected)
+api.include_router(analysis.router, dependencies=_protected)
+api.include_router(style.router, dependencies=_protected)
+api.include_router(api_keys_config.router, dependencies=_protected)
+api.include_router(ideas.router, prefix="/ideas", tags=["ideas"], dependencies=_protected)
 
 @app.get("/")
 async def root():
@@ -72,37 +90,22 @@ from .database import get_db # Assurer l'import de get_db
 from . import crud_api_keys # Importer le module crud_api_keys
 
 @app.get("/status")
-async def get_application_status(db: Session = Depends(get_db)): # Injection de la session DB # RENOMMÉ ICI
-    """Endpoint de statut avec vérification des configurations des clés API depuis la DB."""
-    
-    # Récupérer le statut des clés API depuis la base de données
-    api_keys_status_db = crud_api_keys.list_api_keys_status(db)
-    
-    # Convertir la liste en dictionnaire pour la réponse
-    providers_configured_db = {
-        item.provider_name: item.has_key_set for item in api_keys_status_db
-    }
+async def get_application_status():
+    """Statut public minimal, sans détail d'infrastructure.
 
-    # Vérifier également les clés du .env comme fallback ou information supplémentaire (optionnel)
-    # Pour l'instant, on se fie principalement à ce qui est dans la DB pour "providers_configured"
-    # providers_env = {
-    #     "mistral": bool(settings.mistral_api_key),
-    #     "gemini": bool(settings.gemini_api_key),
-    #     "openrouter": bool(settings.openrouter_api_key)
-    # }
-
+    Le détail des fournisseurs IA est réservé à `GET /api-keys-config/status`,
+    qui exige la clé API.
+    """
     return {
         "status": "ok",
         "version": "0.1.0",
-        "debug": settings.debug,
-        "providers_configured": providers_configured_db, # Utilise le statut de la DB
-        "api_key_set": bool(settings.api_key) # Clé API de l'application elle-même
+        "api_key_set": bool(settings.api_key),
     }
 
-@app.get("/models/{provider}")
+@api.get("/models/{provider}")
 async def get_model_info(
     provider: str,
-    x_api_key: str = Header(None, description="Clé API d'authentification"),
+    _: str = Depends(verify_api_key),
     db: Session = Depends(get_db) # Injection de la session DB
 ):
     """
@@ -110,9 +113,6 @@ async def get_model_info(
     avec leurs metadata (description, capacités, etc.)
     Tente de récupérer la clé API depuis la DB, puis fallback sur .env.
     """
-    if x_api_key != settings.api_key:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API Key")
-
     provider_lower = provider.lower()
     if provider_lower not in crud_api_keys.SUPPORTED_PROVIDERS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Provider non supporté: {provider}")
@@ -164,19 +164,16 @@ async def get_model_info(
         logging.exception("Stack trace complet:")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Erreur interne du serveur lors de la récupération des modèles pour {provider_lower}.")
 
-@app.post("/generate/text")
+@api.post("/generate/text")
 async def generate_text(
-    request: GenerationRequest, 
-    x_api_key: str = Header(None),
+    request: GenerationRequest,
+    _: str = Depends(verify_api_key),
     db: Session = Depends(get_db) # Injection de la session DB
 ):
     """
     Génère du texte en utilisant le provider, le modèle, l'action et le style spécifiés.
     Tente de récupérer la clé API depuis la DB, puis fallback sur .env.
     """
-    if x_api_key != settings.api_key:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API Key")
-
     provider_lower = request.provider.lower()
     if provider_lower not in crud_api_keys.SUPPORTED_PROVIDERS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Provider non supporté: {request.provider}")
@@ -246,3 +243,7 @@ async def generate_text(
 # TODO: Ajouter un endpoint pour récupérer la configuration des clés API (juste si elles sont set, pas les clés elles-mêmes)
 # Le routeur api_keys_config.router gère déjà cela avec /status.
 # L'endpoint /status global pourrait être mis à jour pour utiliser ce nouveau service.
+
+# Monté en dernier : les routes ajoutées au routeur parent après cet appel
+# ne seraient pas enregistrées.
+app.include_router(api)

@@ -1,6 +1,7 @@
+// Configuration statique du frontend.
+// L'URL de l'API et l'authentification sont gérées par src/api/client.js :
+// toutes les requêtes passent par /api et le cookie de session HttpOnly.
 export const config = {
-  apiKey: import.meta.env.VITE_API_KEY,
-  apiUrl: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8080',
   defaultProvider: 'gemini',
   providers: {
     gemini: {

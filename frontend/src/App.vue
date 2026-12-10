@@ -2,6 +2,17 @@
 
   <v-app :class="{ 'distraction-free': isDistractionFree }" :style="appStyle">
 
+    <!-- Vérification de la session en cours -->
+    <v-container v-if="!authReady" class="fill-height" fluid>
+      <v-row class="fill-height" align="center" justify="center">
+        <v-progress-circular indeterminate color="primary" />
+      </v-row>
+    </v-container>
+
+    <!-- Page de connexion : aucune clé n'est embarquée dans le bundle -->
+    <login-view v-else-if="!isAuthenticated" @authenticated="handleAuthenticated" />
+
+    <template v-else>
     <!-- Masquer la barre d'app en mode sans distraction -->
     <!-- Ajout de elevation="0" pour un style plat -->
     <v-app-bar app color="primary" density="compact" v-if="!isDistractionFree" elevation="0">
@@ -24,6 +35,10 @@
           Configuration
         </v-tab>
       </v-tabs>
+      <v-spacer />
+      <v-btn icon class="mr-3" title="Se déconnecter" @click="handleLogout">
+        <IconLogout size="20" />
+      </v-btn>
     </v-app-bar>
 
 
@@ -86,6 +101,7 @@
       </template>
     </v-snackbar>
 
+    </template>
   </v-app>
 </template>
 
@@ -97,6 +113,7 @@ import ProjectManager from './components/ProjectManager.vue';
 import CharacterManager from './components/CharacterManager.vue';
 import SceneIdeasManager from './components/SceneIdeasManager.vue'; // Ajout de l'import
 import ApiKeysManager from './components/ApiKeysManager.vue';
+import LoginView from './components/LoginView.vue';
 
 // Import des composants Vuetify utilisés
 import {
@@ -104,8 +121,20 @@ import {
 } from 'vuetify/components';
 
 // Import des icônes Tabler
-import { IconFileText, IconUsers, IconSettings, IconBulb } from '@tabler/icons-vue'; // Ajout de IconBulb
+import { IconFileText, IconUsers, IconSettings, IconBulb, IconLogout } from '@tabler/icons-vue'; // Ajout de IconBulb
 import { config } from '@/config.js';
+import { useAuth } from '@/composables/useAuth.js';
+
+// Session : cookie HttpOnly posé par le backend, aucune clé dans le bundle.
+const { isAuthenticated, authReady, checkSession, logout } = useAuth();
+
+const handleAuthenticated = () => {
+  activeTab.value = 'editor';
+};
+
+const handleLogout = async () => {
+  await logout();
+};
 
 // Gestion de la typographie
 const { fontSize } = useTypography();
@@ -163,6 +192,7 @@ const handleKeyboardShortcuts = (event) => {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeyboardShortcuts);
+  checkSession();
 });
 
 onUnmounted(() => {

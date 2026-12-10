@@ -1,5 +1,5 @@
 import { ref, reactive } from 'vue';
-import { config } from '@/config.js'; // config.apiKey est toujours utilisé
+import { projectsApi } from '@/api/projects.js';
 import { handleApiError } from '@/utils/errorHandler.js';
 
 export function useProjects() {
@@ -18,15 +18,7 @@ export function useProjects() {
     loadingProjects.value = true;
     errorProjects.value = null;
     try {
-      // MODIFIÉ: Utilisation d'un chemin relatif pour l'API
-      const response = await fetch(`/api/projects`, {
-          headers: { 'x-api-key': config.apiKey }
-      });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ detail: response.statusText }));
-        throw new Error(errorData.detail || `HTTP error ${response.status}`);
-      }
-      projects.value = await response.json();
+      projects.value = await projectsApi.list();
       console.log('useProjects: Projects fetched successfully.', projects.value.length);
     } catch (error) {
       errorProjects.value = handleApiError(error, 'récupération des projets');
@@ -41,20 +33,7 @@ export function useProjects() {
     submittingProject.value = true;
     errorProjects.value = null;
     try {
-      // MODIFIÉ: Utilisation d'un chemin relatif pour l'API
-      const response = await fetch(`/api/projects`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': config.apiKey
-        },
-        body: JSON.stringify(projectData),
-      });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ detail: response.statusText }));
-        throw new Error(errorData.detail || `HTTP error ${response.status}`);
-      }
-      const newProject = await response.json();
+      const newProject = await projectsApi.create(projectData);
       projects.value.push(newProject);
       console.log('useProjects: Project added successfully.', newProject);
       return newProject;
@@ -72,20 +51,7 @@ export function useProjects() {
     submittingProject.value = true;
     errorProjects.value = null;
     try {
-      // MODIFIÉ: Utilisation d'un chemin relatif pour l'API
-      const response = await fetch(`/api/projects/${projectId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': config.apiKey
-        },
-        body: JSON.stringify(projectData),
-      });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ detail: response.statusText }));
-        throw new Error(errorData.detail || `HTTP error ${response.status}`);
-      }
-      const updatedProject = await response.json();
+      const updatedProject = await projectsApi.update(projectId, projectData);
       const index = projects.value.findIndex(p => p.id === projectId);
       if (index !== -1) {
         projects.value[index] = updatedProject;
@@ -102,32 +68,21 @@ export function useProjects() {
   }
 
   async function deleteProject(projectId) {
-console.log(`[useProjects] deleteProject called with projectId: ${projectId}`);
     console.log(`useProjects: Deleting project ${projectId}...`);
     deletingItem.type = 'project';
     deletingItem.id = projectId;
     errorProjects.value = null;
     try {
-      // MODIFIÉ: Utilisation d'un chemin relatif pour l'API
-      const apiUrl = `/api/projects/${projectId}/`; // Modifié pour être cohérent, même si non utilisé directement dans fetch
-      console.log(`[useProjects] Attempting to DELETE: ${apiUrl}`);
-      const response = await fetch(`/api/projects/${projectId}`, {
-        method: 'DELETE',
-        headers: { 'x-api-key': config.apiKey }
-      });
-      if (!response.ok) {
-        if (response.status === 404) {
-            console.warn(`useProjects: Project ${projectId} not found for deletion (maybe already deleted).`);
-            projects.value = projects.value.filter(p => p.id !== projectId);
-            return true;
-        }
-        const errorData = await response.json().catch(() => ({ detail: response.statusText }));
-        throw new Error(errorData.detail || `HTTP error ${response.status}`);
-      }
+      await projectsApi.remove(projectId);
       projects.value = projects.value.filter(p => p.id !== projectId);
       console.log(`useProjects: Project ${projectId} deleted successfully.`);
       return true;
     } catch (error) {
+      if (error.response?.status === 404) {
+        console.warn(`useProjects: Project ${projectId} not found for deletion (maybe already deleted).`);
+        projects.value = projects.value.filter(p => p.id !== projectId);
+        return true;
+      }
       errorProjects.value = handleApiError(error, `suppression du projet ${projectId}`);
       console.error(`useProjects: Failed to delete project ${projectId}:`, error);
       return false;
@@ -144,42 +99,9 @@ console.log(`[useProjects] deleteProject called with projectId: ${projectId}`);
     exportError.value = null;
 
     try {
-      // MODIFIÉ: Utilisation d'un chemin relatif pour l'API
-      const response = await fetch(`/api/projects/${projectId}/export/${format}`, {
-        method: 'GET',
-        headers: { 'x-api-key': config.apiKey }
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ detail: response.statusText }));
-        throw new Error(errorData.detail || `HTTP error ${response.status}`);
-      }
-
-      const disposition = response.headers.get('content-disposition');
-      let filename = `projet_${projectId}.${format}`;
-      if (disposition && disposition.indexOf('attachment') !== -1) {
-          const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
-          const matches = filenameRegex.exec(disposition);
-          if (matches != null && matches[1]) {
-              filename = matches[1].replace(/['"]/g, '');
-          }
-      }
-
-      const blob = await response.blob();
-
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-
-      link.parentNode.removeChild(link);
-      window.URL.revokeObjectURL(url);
-
+      const filename = await projectsApi.export(projectId, format);
       console.log(`useProjects: Project ${projectId} exported successfully as ${filename}.`);
       return true;
-
     } catch (error) {
       exportError.value = handleApiError(error, `export du projet ${projectId} en ${format}`);
       console.error(`useProjects: Failed to export project ${projectId} as ${format}:`, error);

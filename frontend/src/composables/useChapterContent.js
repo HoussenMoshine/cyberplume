@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { config } from '@/config.js';
+import { chaptersApi } from '@/api/chapters.js';
 import { handleApiError } from '@/utils/errorHandler.js';
 
 /**
@@ -34,21 +34,7 @@ export function useChapterContent() {
     loadingError.value = null;
 
     try {
-      const response = await fetch(`/api/chapters/${chapterId}`, {
-        headers: { 'x-api-key': config.apiKey }
-      });
-
-      if (!response.ok) {
-        let errorBody = null;
-        try { errorBody = await response.json(); } catch (e) { /* Ignore */ }
-        const error = new Error(`HTTP error! status: ${response.status}`);
-        error.response = { status: response.status, data: errorBody };
-        throw error;
-      }
-
-      const chapterData = await response.json();
-      return chapterData;
-
+      return await chaptersApi.get(chapterId);
     } catch (error) {
       const userMessage = handleApiError(error, `chargement du chapitre ${chapterId}`);
       loadingError.value = userMessage;
@@ -74,30 +60,13 @@ export function useChapterContent() {
         console.error(`useChapterContent: Tentative de sauvegarde du chapitre ${chapterId} sans données.`);
         return false;
       }
-    
+
     isSaving.value = true;
     savingError.value = null;
 
     try {
-      const response = await fetch(`/api/chapters/${chapterId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': config.apiKey
-        },
-        body: JSON.stringify(chapterData)
-      });
-
-      if (!response.ok) {
-        let errorBody = null;
-        try { errorBody = await response.json(); } catch (e) { /* Ignore */ }
-        const error = new Error(`HTTP error! status: ${response.status}`);
-        error.response = { status: response.status, data: errorBody };
-        throw error;
-      }
-
+      await chaptersApi.update(chapterId, chapterData);
       return true;
-
     } catch (error) {
       const userMessage = handleApiError(error, `sauvegarde du chapitre ${chapterId}`);
       savingError.value = userMessage;

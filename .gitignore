@@ -110,3 +110,5 @@ coverage.xml
 *~
 *.swp
 *.swo
+# Base SQLite jetable créée par la suite de tests
+/test_temp.db

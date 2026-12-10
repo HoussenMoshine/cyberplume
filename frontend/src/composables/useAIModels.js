@@ -1,5 +1,6 @@
 import { ref, reactive } from 'vue';
-import { config } from '@/config.js'; // config.apiKey est toujours utilisé
+import { aiApi } from '@/api/ai.js';
+import { config } from '@/config.js';
 import { handleApiError } from '@/utils/errorHandler.js';
 
 // Données statiques (peuvent rester ici ou être importées si définies ailleurs)
@@ -39,16 +40,7 @@ export function useAIModels(showSnackbar) {
     errorLoadingModels.value = false; // Reset l'erreur globale avant de fetch
     console.log(`useAIModels: Fetching models for ${provider}...`);
     try {
-      // MODIFIÉ: Utilisation d'un chemin relatif pour l'API
-      const url = `/api/models/${provider}`;
-      const headers = { 'x-api-key': config.apiKey }; // config.apiKey est toujours utilisé
-      const response = await fetch(url, { headers });
-      if (!response.ok) {
-        const error = new Error(`HTTP error! status: ${response.status}`);
-        try { error.data = await response.json(); } catch (e) { /* ignore */ }
-        throw error;
-      }
-      const data = await response.json();
+      const data = await aiApi.models(provider);
       if (data && data.models) {
         const normalizedModels = data.models.map(model => {
           try {

@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { config } from '@/config.js'; // config.apiKey est toujours utilisé
+import { analysisApi } from '@/api/analysis.js';
 import { handleApiError } from '@/utils/errorHandler.js';
 
 export function useAnalysis(showSnackbar) {
@@ -21,18 +21,7 @@ export function useAnalysis(showSnackbar) {
     analysisResult.value = null; // Reset previous results
     console.log(`useAnalysis: Triggering consistency analysis for project ${projectId}...`);
     try {
-      // MODIFIÉ: Utilisation d'un chemin relatif pour l'API
-      const response = await fetch(`/api/analyze/consistency`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': config.apiKey },
-        body: JSON.stringify({ project_id: projectId }),
-      });
-      if (!response.ok) {
-        const error = new Error(`HTTP error! status: ${response.status}`);
-        try { error.data = await response.json(); } catch (e) { /* ignore */ }
-        throw error;
-      }
-      analysisResult.value = await response.json(); // Store the result
+      analysisResult.value = await analysisApi.consistency(projectId); // Store the result
       console.log(`useAnalysis: Consistency analysis complete for project ${projectId}.`);
     } catch (error) {
       // Log détaillé de l'erreur
@@ -68,17 +57,7 @@ export function useAnalysis(showSnackbar) {
         payload.model = model;
       }
       // MODIFIÉ: Utilisation d'un chemin relatif pour l'API
-      const response = await fetch(`/api/chapters/${chapterId}/analyze-content`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': config.apiKey },
-        body: JSON.stringify(payload), // Send provider and optional model
-      });
-      if (!response.ok) {
-        const error = new Error(`HTTP error! status: ${response.status}`);
-        try { error.data = await response.json(); } catch (e) { /* ignore */ }
-        throw error; // Lancer l'erreur pour la capture ci-dessous
-      }
-      chapterAnalysisResult.value = await response.json(); // Store the result
+      chapterAnalysisResult.value = await analysisApi.chapterContent(chapterId, payload); // Store the result
       console.log(`useAnalysis: Content analysis complete for chapter ${chapterId}. Found ${chapterAnalysisResult.value?.suggestions?.length || 0} suggestions.`);
     } catch (error) {
       // Log détaillé de l'erreur 422 ou autre

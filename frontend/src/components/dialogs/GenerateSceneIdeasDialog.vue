@@ -223,6 +223,7 @@
 <script setup>
 import { ref, reactive, watch, computed } from 'vue';
 import { config } from '@/config.js';
+import { aiApi } from '@/api/ai.js';
 import { handleApiError } from '@/utils/errorHandler.js';
 import { 
   VDialog, VCard, VCardTitle, VCardText, VCardActions, VContainer, VRow, VCol, 
@@ -325,14 +326,7 @@ const fetchModels = async (provider) => {
   availableModels[provider] = []; // Vide la liste pour ce provider avant de fetcher
 
   try {
-    const response = await fetch(`/api/models/${provider}`, {
-      headers: { 'x-api-key': config.apiKey }
-    });
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ detail: 'Erreur inconnue lors du chargement des modèles.' }));
-      throw new Error(errorData.detail || `HTTP error! status: ${response.status}`);
-    }
-    const data = await response.json();
+    const data = await aiApi.models(provider);
     if (data && data.models) {
       availableModels[provider] = data.models.map(m => ({
         ...m,

@@ -1,11 +1,13 @@
+import logging
+
 from sqlalchemy.orm import Session
 from cryptography.fernet import Fernet
 from typing import List, Optional
 
-from . import models
-# Les schémas Pydantic sont aussi dans models.py dans ce projet
-# from . import schemas # Si les schémas étaient dans un fichier séparé
+from . import models, schemas
 from .config import Settings # MODIFIÉ: Importer Settings pour le fallback
+
+logger = logging.getLogger(__name__)
 
 # Initialiser Fernet avec la clé de configuration
 # La clé doit être encodée en bytes pour Fernet
@@ -13,8 +15,8 @@ try:
     fernet_key_bytes = Settings().cyberplume_fernet_key.encode('utf-8') # MODIFIÉ: Accéder via instance de Settings
     cipher_suite = Fernet(fernet_key_bytes)
 except Exception as e:
-    print(f"ERREUR CRITIQUE: Impossible d'initialiser Fernet avec CYBERPLUME_FERNET_KEY. {e}")
-    print("Veuillez vérifier que CYBERPLUME_FERNET_KEY est une clé Fernet valide dans votre .env.")
+    logger.error("Impossible d'initialiser Fernet avec CYBERPLUME_FERNET_KEY. %s", e)
+    logger.error("Vérifiez que CYBERPLUME_FERNET_KEY est une clé Fernet valide dans votre .env.")
     # Dans un cas réel, on pourrait vouloir empêcher l'application de démarrer ici.
     # Pour l'instant, on laisse continuer mais les opérations de chiffrement échoueront.
     cipher_suite = None
@@ -46,7 +48,7 @@ def get_decrypted_api_key(db: Session, provider_name: str, settings_fallback: Op
         try:
             return decrypt_key(db_api_key_entry.encrypted_api_key)
         except Exception as e:
-            print(f"Erreur lors du déchiffrement de la clé pour {provider_name} depuis la DB: {e}")
+            logger.warning("Erreur lors du déchiffrement de la clé pour %s depuis la DB: %s", provider_name, e)
             # Ne pas retourner ici, essayer le fallback
 
     # Si non trouvé dans la DB ou erreur de déchiffrement, essayer le fallback sur settings (variables d'env)
@@ -95,12 +97,12 @@ def delete_api_key_entry(db: Session, provider_name: str) -> bool:
         return True
     return False
 
-def list_api_keys_status(db: Session) -> List[models.ApiKeyRead]:
+def list_api_keys_status(db: Session) -> List[schemas.ApiKeyRead]:
     statuses = []
     for provider in SUPPORTED_PROVIDERS:
         db_key = get_api_key_entry(db, provider)
         statuses.append(
-            models.ApiKeyRead(
+            schemas.ApiKeyRead(
                 id=db_key.id if db_key else 0, # Mettre un ID factice si pas de clé, ou gérer autrement
                 provider_name=provider,
                 has_key_set=bool(db_key and db_key.encrypted_api_key)

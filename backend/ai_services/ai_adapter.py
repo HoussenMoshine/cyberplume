@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional # Importer List et Optional
 # NOUVEAU: Importer CharacterContext pour la signature de generate
-from ..models import CharacterContext
+from ..schemas import CharacterContext
 
 class AIAdapter(ABC):
     """Classe de base abstraite pour tous les adaptateurs d'IA."""

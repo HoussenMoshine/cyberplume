@@ -137,13 +137,11 @@
 
 <script setup>
 import { ref, onMounted } from 'vue';
-import axios from 'axios';
+import { apiKeysApi } from '@/api/apiKeys.js';
 import { useSnackbar } from '@/composables/useSnackbar';
 import { useTypography } from '@/composables/useTypography';
 
 const { fontSize } = useTypography();
-const apiUrl = import.meta.env.VITE_API_URL || '/api'; // Utiliser /api comme fallback
-const apiKey = import.meta.env.VITE_API_KEY;
 
 const { displaySnackbar } = useSnackbar();
 
@@ -162,17 +160,11 @@ const errorMessage = ref('');
 const showDeleteDialog = ref(false);
 const providerToDelete = ref(null);
 
-const getHeaders = () => ({
-  'X-API-Key': apiKey,
-  'Content-Type': 'application/json',
-});
-
 const fetchApiKeysStatus = async () => {
   isLoadingStatus.value = true;
   errorLoadingStatus.value = null;
   try {
-    const response = await axios.get(`${apiUrl}/api-keys-config/status`, { headers: getHeaders() });
-    const statusData = response.data;
+    const statusData = await apiKeysApi.status();
     providers.value.forEach(p => {
       const status = statusData.find(s => s.provider_name === p.name);
       if (status) {
@@ -200,10 +192,7 @@ const saveApiKey = async (provider) => {
   }
   provider.isSaving = true;
   try {
-    await axios.post(`${apiUrl}/api-keys-config/${provider.name}`, 
-      { api_key: provider.apiKeyInput }, 
-      { headers: getHeaders() }
-    );
+    await apiKeysApi.save(provider.name, provider.apiKeyInput);
     provider.isSet = true;
     displaySnackbar(`Clé API pour ${provider.displayName} sauvegardée avec succès.`, 'success');
     await fetchApiKeysStatus(); // Recharger le statut
@@ -236,7 +225,7 @@ const confirmDeleteApiKey = async () => {
   provider.isDeleting = true;
   
   try {
-    await axios.delete(`${apiUrl}/api-keys-config/${provider.name}`, { headers: getHeaders() });
+    await apiKeysApi.remove(provider.name);
     displaySnackbar(`Clé API pour ${provider.displayName} supprimée avec succès.`, 'success');
     provider.isSet = false;
     provider.apiKeyInput = '';

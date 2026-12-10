@@ -4,7 +4,7 @@ from .ai_adapter import AIAdapter
 import logging
 from typing import List, Optional
 import asyncio
-from ..models import CharacterContext
+from ..schemas import CharacterContext
 
 STYLE_INSTRUCTIONS = {
     "formel": "Adopte un style d'écriture formel et professionnel.",

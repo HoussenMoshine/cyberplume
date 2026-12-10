@@ -111,7 +111,7 @@ services:
     depends_on:
       - backend
     env_file:
-      - ./frontend/.env # Pour VITE_API_KEY et VITE_API_URL
+      - ./frontend/.env # VITE_API_URL (le proxy relaie /api vers le backend)
     restart: unless-stopped
 ```
 

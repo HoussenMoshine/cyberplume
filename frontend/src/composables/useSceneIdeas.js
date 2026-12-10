@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import axios from 'axios';
+import { ideasApi } from '@/api/ideas.js';
 import { useSnackbar } from '@/composables/useSnackbar'; // Assurez-vous que le chemin est correct
 
 export function useSceneIdeas() {
@@ -10,28 +10,16 @@ export function useSceneIdeas() {
     // ou utiliser directement displaySnackbar. Ici, nous allons le renommer pour minimiser les changements dans le reste du fichier.
     const { displaySnackbar: showSnackbar } = useSnackbar(); // Renommer displaySnackbar en showSnackbar localement
 
-    const VITE_API_URL = import.meta.env.VITE_API_URL || '/api';
-    const VITE_API_KEY = import.meta.env.VITE_API_KEY;
-
     async function generateIdeas(requestData) {
         isLoading.value = true;
         generatedIdeas.value = [];
         error.value = null;
 
         try {
-            const response = await axios.post(
-                `${VITE_API_URL}/ideas/scene/generate`,
-                requestData,
-                {
-                    headers: {
-                        'X-API-Key': VITE_API_KEY,
-                        'Content-Type': 'application/json',
-                    },
-                }
-            );
+            const data = await ideasApi.generateSceneIdeas(requestData);
 
-            if (response.data && response.data.ideas) {
-                generatedIdeas.value = response.data.ideas;
+            if (data && data.ideas) {
+                generatedIdeas.value = data.ideas;
                 if (generatedIdeas.value.length === 0) {
                     showSnackbar('Aucune idée n\'a été générée.', 'info');
                 }

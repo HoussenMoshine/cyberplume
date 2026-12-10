@@ -5,7 +5,7 @@ import logging
 from typing import List, Optional # Importer List et Optional
 from .ai_adapter import AIAdapter
 # NOUVEAU: Importer CharacterContext pour la signature et l'utilisation
-from ..models import CharacterContext
+from ..schemas import CharacterContext
 
 # MODIFIÉ: Ajout des instructions pour les nouveaux styles
 STYLE_INSTRUCTIONS = {

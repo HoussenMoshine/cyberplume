@@ -163,8 +163,8 @@ Suivez ces étapes si vous ne souhaitez pas utiliser Docker.
     *   **Configurez les variables d'environnement du frontend :**
         1.  Copiez `cp .env.example .env` (ou `copy .env.example .env` sur Windows).
         2.  Modifiez `frontend/.env` :
-            *   `VITE_API_KEY` doit correspondre à la `API_KEY` définie dans `backend/.env`.
-            *   `VITE_API_URL` est généralement `http://127.0.0.1:8080/api`.
+            *   `VITE_API_URL=/api` : le proxy Vite relaie `/api` vers le backend (aucun secret dans le bundle).
+            *   L'authentification se fait au premier lancement : l'application demande la `API_KEY` de `backend/.env`, puis le serveur pose un cookie de session `HttpOnly`.
 
 ---
 
@@ -197,13 +197,18 @@ Suivez ces étapes si vous ne souhaitez pas utiliser Docker.
 CyberPlume/
 ├── backend/            # API FastAPI (Python)
 │   ├── ai_services/    # Logique d'intégration des modèles IA
+│   ├── alembic/        # Migrations de la base de données
+│   ├── models/         # Modèles SQLAlchemy (persistance)
 │   ├── routers/        # Points d'entrée de l'API (routes)
+│   ├── schemas/        # Schémas Pydantic (validation, sérialisation)
+│   ├── services/       # Logique métier (exports, analyses, résumés)
+│   ├── tests/          # Tests pytest
 │   ├── .env.example    # Exemple de variables d'environnement backend
 │   ├── config.py       # Chargement de la configuration
 │   ├── crud_*.py       # Opérations CRUD sur la base de données
 │   ├── database.py     # Configuration SQLAlchemy et session DB
 │   ├── main.py         # Point d'entrée de l'application FastAPI
-│   ├── models.py       # Modèles de données SQLAlchemy et Pydantic
+│   ├── security.py     # Authentification (clé API / cookie de session)
 │   └── requirements.txt # Dépendances Python
 ├── frontend/           # Application Vue.js 3 (JavaScript/Vue)
 │   ├── src/

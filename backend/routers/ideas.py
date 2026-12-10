@@ -6,7 +6,7 @@ from typing import List, Dict, Any
 from backend.crud_api_keys import get_decrypted_api_key # Import ajouté
 from backend.database import get_db
 from backend.ai_services.factory import create_adapter
-from backend.models import SceneIdeaRequest, SceneIdeaResponse # Ces modèles seront créés ensuite
+from backend.schemas import SceneIdeaRequest, SceneIdeaResponse
 from backend.config import Settings, get_settings
 
 router = APIRouter()

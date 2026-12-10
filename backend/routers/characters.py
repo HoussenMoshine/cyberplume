@@ -7,7 +7,7 @@ from pydantic import BaseModel # Assurez-vous que BaseModel est importé si néc
 
 # Importer les modèles SQLAlchemy et les schémas Pydantic
 # Accès aux modèles SQLAlchemy (Character) et schémas Pydantic (CharacterRead, CharacterCreate, etc.)
-from backend import models
+from backend import models, schemas
 from backend.database import get_db # Fonction pour obtenir la session DB
 # Importer la factory IA et la configuration pour les clés API
 from backend.ai_services.factory import create_adapter # Correction: Importer create_adapter
@@ -15,7 +15,7 @@ from backend.config import Settings, get_settings # Importer Settings et get_set
 from backend.crud_api_keys import get_decrypted_api_key # MODIFIÉ: Importer la fonction pour les clés API
 
 router = APIRouter(
-    prefix="/api/characters", # Préfixe pour toutes les routes de ce routeur
+    prefix="/characters",  # Le préfixe /api est fourni par le routeur parent
     tags=["characters"], # Tag pour la documentation Swagger/OpenAPI
     responses={404: {"description": "Not found"}}, # Réponse par défaut pour les 404
 )
@@ -23,8 +23,8 @@ router = APIRouter(
 # --- Endpoints CRUD pour les Personnages ---
 
 # Endpoint pour créer un nouveau personnage (POST /api/characters)
-@router.post("/", response_model=models.CharacterRead, status_code=status.HTTP_201_CREATED)
-async def create_character(character: models.CharacterCreate, db: Session = Depends(get_db)):
+@router.post("/", response_model=schemas.CharacterRead, status_code=status.HTTP_201_CREATED)
+async def create_character(character: schemas.CharacterCreate, db: Session = Depends(get_db)):
     """
     Crée un nouveau personnage dans la base de données.
     """
@@ -36,7 +36,7 @@ async def create_character(character: models.CharacterCreate, db: Session = Depe
     return db_character
 
 # Endpoint pour lister tous les personnages (GET /api/characters)
-@router.get("/", response_model=List[models.CharacterRead])
+@router.get("/", response_model=List[schemas.CharacterRead])
 async def read_characters(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     """
     Récupère une liste de personnages depuis la base de données avec pagination.
@@ -45,7 +45,7 @@ async def read_characters(skip: int = 0, limit: int = 100, db: Session = Depends
     return characters
 
 # Endpoint pour récupérer un personnage spécifique par ID (GET /api/characters/{character_id})
-@router.get("/{character_id}", response_model=models.CharacterRead)
+@router.get("/{character_id}", response_model=schemas.CharacterRead)
 async def read_character(character_id: int, db: Session = Depends(get_db)):
     """
     Récupère un personnage spécifique par son ID.
@@ -57,8 +57,8 @@ async def read_character(character_id: int, db: Session = Depends(get_db)):
     return db_character
 
 # Endpoint pour mettre à jour un personnage (PUT /api/characters/{character_id})
-@router.put("/{character_id}", response_model=models.CharacterRead)
-async def update_character(character_id: int, character_update: models.CharacterUpdate, db: Session = Depends(get_db)):
+@router.put("/{character_id}", response_model=schemas.CharacterRead)
+async def update_character(character_id: int, character_update: schemas.CharacterUpdate, db: Session = Depends(get_db)):
     """
     Met à jour un personnage existant dans la base de données.
     Seuls les champs fournis dans la requête sont mis à jour.
@@ -94,8 +94,8 @@ async def delete_character(character_id: int, db: Session = Depends(get_db)):
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 # --- NOUVEL Endpoint pour la génération de personnage par IA ---
-@router.post("/generate", response_model=models.CharacterGenerateResponse, status_code=status.HTTP_200_OK)
-async def generate_character(request: models.CharacterGenerateRequest, settings: Settings = Depends(get_settings), db: Session = Depends(get_db)): # MODIFIÉ: Ajout de db: Session
+@router.post("/generate", response_model=schemas.CharacterGenerateResponse, status_code=status.HTTP_200_OK)
+async def generate_character(request: schemas.CharacterGenerateRequest, settings: Settings = Depends(get_settings), db: Session = Depends(get_db)): # MODIFIÉ: Ajout de db: Session
     """
     Génère une ébauche de personnage (nom, description, backstory) en utilisant un service IA,
     en tenant compte des caractéristiques optionnelles fournies.
@@ -190,7 +190,7 @@ async def generate_character(request: models.CharacterGenerateRequest, settings:
                  parsed_description = remaining_text # Mettre tout dans la description par défaut
 
         # Retourner la réponse structurée
-        return models.CharacterGenerateResponse(
+        return schemas.CharacterGenerateResponse(
             name=parsed_name,
             description=parsed_description,
             backstory=parsed_backstory,

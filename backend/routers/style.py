@@ -9,7 +9,7 @@ from backend.utils.text_extractor import extract_text_from_file
 from backend.config import Settings, get_settings # Pour accéder aux clés API etc.
 
 router = APIRouter(
-    prefix="/api/style",
+    prefix="/style",  # Le préfixe /api est fourni par le routeur parent
     tags=["Style Analysis"],
 )
 

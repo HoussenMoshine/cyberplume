@@ -1,9 +1,14 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from typing import List
 
-from .. import crud_api_keys, models # models contient aussi les schemas Pydantic
+from .. import crud_api_keys, models, schemas
 from ..database import get_db
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/api-keys-config", # Changé pour éviter conflit potentiel avec /api/keys si existant
@@ -11,11 +16,11 @@ router = APIRouter(
 )
 
 # Schéma pour le corps de la requête POST/PUT pour définir une clé
-class ApiKeySetRequest(models.BaseModel):
+class ApiKeySetRequest(BaseModel):
     api_key: str
 
 
-@router.get("/status", response_model=List[models.ApiKeyRead])
+@router.get("/status", response_model=List[schemas.ApiKeyRead])
 def get_api_keys_status(db: Session = Depends(get_db)):
     """
     Récupère le statut de configuration des clés API pour tous les fournisseurs supportés.
@@ -23,7 +28,7 @@ def get_api_keys_status(db: Session = Depends(get_db)):
     """
     return crud_api_keys.list_api_keys_status(db)
 
-@router.post("/{provider_name}", response_model=models.ApiKeyRead)
+@router.post("/{provider_name}", response_model=schemas.ApiKeyRead)
 def set_api_key(
     provider_name: str, 
     api_key_request: ApiKeySetRequest, 
@@ -52,7 +57,7 @@ def set_api_key(
              # Cela ne devrait pas arriver si create_or_update_api_key a réussi
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Erreur lors de la récupération de la clé après mise à jour.")
 
-        return models.ApiKeyRead(
+        return schemas.ApiKeyRead(
             id=updated_key_info.id,
             provider_name=updated_key_info.provider_name,
             has_key_set=bool(updated_key_info.encrypted_api_key) # Devrait toujours être true ici
@@ -62,7 +67,7 @@ def set_api_key(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         # Log l'erreur e pour le débogage côté serveur
-        print(f"Erreur interne du serveur lors de la définition de la clé API pour {provider_name}: {e}")
+        logger.exception("Erreur interne lors de la définition de la clé API pour %s", provider_name)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Erreur interne du serveur: {e}")
 
 

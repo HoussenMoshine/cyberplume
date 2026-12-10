@@ -1,5 +1,6 @@
+import logging
 import os
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field, field_validator
 from typing import Optional
 from cryptography.fernet import Fernet
@@ -24,13 +25,11 @@ class Settings(BaseSettings):
         if v is None:
             key_bytes = Fernet.generate_key()
             key_str = key_bytes.decode('utf-8')
-            print("+" + "-"*78 + "+")
-            print("| IMPORTANT: CYBERPLUME_FERNET_KEY non définie dans votre fichier .env      |")
-            print("| Une nouvelle clé de chiffrement a été générée.                          |")
-            print("| Veuillez l'ajouter à votre fichier .env (`backend/.env`)                |")
-            print("| pour assurer la persistance des données chiffrées :                     |")
-            print(f"| CYBERPLUME_FERNET_KEY={key_str}                                      |")
-            print("+" + "-"*78 + "+")
+            logging.warning(
+                "CYBERPLUME_FERNET_KEY non définie : une clé de chiffrement temporaire a été générée. "
+                "Ajoutez CYBERPLUME_FERNET_KEY=%s dans backend/.env pour la conserver.",
+                key_str,
+            )
             return key_str
         # S'assurer que la clé fournie est une chaîne valide pour Fernet (encodée base64 URL-safe)
         try:
@@ -41,9 +40,7 @@ class Settings(BaseSettings):
             raise ValueError(f"CYBERPLUME_FERNET_KEY fournie n'est pas une clé Fernet valide: {e}")
         return v
 
-    class Config:
-        env_file = ENV_FILE_PATH # Utiliser le chemin construit
-        extra = 'ignore' # Ignorer les variables d'environnement supplémentaires
+    model_config = SettingsConfigDict(env_file=ENV_FILE_PATH, extra="ignore")
 
 
 settings = Settings()

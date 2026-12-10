@@ -20,10 +20,10 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
+        // Le backend sert déjà /api : aucun rewrite, le préfixe est conservé.
         '/api': {
-          target: env.VITE_PROXY_API_TARGET_URL || 'http://127.0.0.1:8080', // Utiliser la variable d'env ou le défaut
+          target: env.VITE_PROXY_API_TARGET_URL || 'http://127.0.0.1:8080',
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, '') // CORRIGÉ: Supprimer /api du chemin
           // secure: false, // Décommentez si votre backend est en HTTP et non HTTPS pendant le développement
         }
       }

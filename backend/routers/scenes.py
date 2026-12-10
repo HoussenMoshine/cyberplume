@@ -6,9 +6,9 @@ from typing import List
 # from pydantic import BaseModel # Plus nécessaire ici
 
 from ..database import get_db
-from .. import models # CORRECTION: Importer uniquement models
-# NOUVEAU: Importer le schéma de réordonnancement depuis models
-from ..models import ReorderItemsSchema
+from .. import models, schemas
+# NOUVEAU: Importer le schéma de réordonnancement depuis schemas
+from ..schemas import ReorderItemsSchema
 
 
 router = APIRouter(
@@ -61,10 +61,10 @@ def get_character_or_404(character_id: int, db: Session) -> models.Character:
 
 # --- Routes CRUD pour les Scènes ---
 
-@router.post("/chapters/{chapter_id}/scenes/", response_model=models.SceneRead, status_code=status.HTTP_201_CREATED)
+@router.post("/chapters/{chapter_id}/scenes/", response_model=schemas.SceneRead, status_code=status.HTTP_201_CREATED)
 def create_scene_for_chapter(
     chapter_id: int,
-    scene: models.SceneCreate,
+    scene: schemas.SceneCreate,
     db: Session = Depends(get_db)
 ):
     """Crée une nouvelle scène pour un chapitre spécifique.
@@ -93,7 +93,7 @@ def create_scene_for_chapter(
     db_scene_with_chars = get_scene_or_404(db_scene.id, db, load_characters=True)
     return db_scene_with_chars
 
-@router.get("/chapters/{chapter_id}/scenes/", response_model=List[models.SceneRead])
+@router.get("/chapters/{chapter_id}/scenes/", response_model=List[schemas.SceneRead])
 def read_scenes_for_chapter(chapter_id: int, db: Session = Depends(get_db)):
     """Récupère toutes les scènes d'un chapitre spécifique, ordonnées et avec leurs personnages."""
     db_chapter = get_chapter_or_404(chapter_id, db) # Vérifie que le chapitre existe
@@ -104,17 +104,17 @@ def read_scenes_for_chapter(chapter_id: int, db: Session = Depends(get_db)):
     ).filter(models.Scene.chapter_id == chapter_id).order_by(models.Scene.order).all()
     return scenes
 
-@router.get("/scenes/{scene_id}", response_model=models.SceneRead)
+@router.get("/scenes/{scene_id}", response_model=schemas.SceneRead)
 def read_scene(scene_id: int, db: Session = Depends(get_db)):
     """Récupère les détails d'une scène spécifique, incluant les personnages liés."""
     # Charger la scène avec les personnages
     db_scene = get_scene_or_404(scene_id, db, load_characters=True)
     return db_scene
 
-@router.put("/scenes/{scene_id}", response_model=models.SceneRead)
+@router.put("/scenes/{scene_id}", response_model=schemas.SceneRead)
 def update_scene(
     scene_id: int,
-    scene_update: models.SceneUpdate,
+    scene_update: schemas.SceneUpdate,
     db: Session = Depends(get_db)
 ):
     """Met à jour une scène spécifique (titre, contenu, ordre).
@@ -147,7 +147,7 @@ def delete_scene(scene_id: int, db: Session = Depends(get_db)):
 
 # --- NOUVEAU: Routes pour lier/délier les personnages aux scènes ---
 
-@router.post("/scenes/{scene_id}/characters/{character_id}", response_model=models.SceneRead, status_code=status.HTTP_200_OK)
+@router.post("/scenes/{scene_id}/characters/{character_id}", response_model=schemas.SceneRead, status_code=status.HTTP_200_OK)
 def link_character_to_scene(
     scene_id: int,
     character_id: int,
@@ -170,7 +170,7 @@ def link_character_to_scene(
     db.refresh(db_scene, attribute_names=['characters'])
     return db_scene
 
-@router.delete("/scenes/{scene_id}/characters/{character_id}", response_model=models.SceneRead, status_code=status.HTTP_200_OK)
+@router.delete("/scenes/{scene_id}/characters/{character_id}", response_model=schemas.SceneRead, status_code=status.HTTP_200_OK)
 def unlink_character_from_scene(
     scene_id: int,
     character_id: int,

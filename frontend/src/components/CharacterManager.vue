@@ -360,6 +360,8 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue';
 import { config } from '@/config.js';
+import { charactersApi } from '@/api/characters.js';
+import { aiApi } from '@/api/ai.js';
 import { handleApiError } from '@/utils/errorHandler.js';
 // Importer les composants Vuetify nécessaires
 import {
@@ -476,18 +478,7 @@ const fetchCharacters = async () => {
   loadingCharacters.value = true;
   errorCharacters.value = null;
   try {
-    const response = await fetch(`${config.apiUrl}/api/characters/`, {
-      headers: { 'x-api-key': config.apiKey },
-    });
-    if (!response.ok) {
-      // Gestion d'erreur améliorée
-      let errorBody = null;
-      try { errorBody = await response.json(); } catch (e) { /* Ignore */ }
-      const error = new Error(`HTTP error! status: ${response.status}`);
-      error.response = { status: response.status, data: errorBody };
-      throw error;
-    }
-    characters.value = await response.json();
+    characters.value = await charactersApi.list();
   } catch (error) {
     errorCharacters.value = handleApiError(error, 'chargement des personnages');
     showSnackbar(errorCharacters.value, 'error');
@@ -506,17 +497,7 @@ const fetchModels = async (provider = selectedProvider.value) => {
   // Ne pas réinitialiser selectedModel ici, attendre la fin du chargement
 
   try {
-    const url = `${config.apiUrl}/models/${provider}`;
-    const headers = { 'x-api-key': config.apiKey };
-    const response = await fetch(url, { headers });
-    if (!response.ok) {
-      let errorBody = null;
-      try { errorBody = await response.json(); } catch (e) { /* Ignore */ }
-      const error = new Error(`HTTP error! status: ${response.status}`);
-      error.response = { status: response.status, data: errorBody };
-      throw error;
-    }
-    const data = await response.json();
+    const data = await aiApi.models(provider);
     if (data && data.models) {
        const normalizedModels = data.models.map(model => {
          try {
@@ -631,36 +612,19 @@ const submitGeneration = async () => {
   }
 
   try {
-    const response = await fetch(`${config.apiUrl}/api/characters/generate`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': config.apiKey,
-      },
-      body: JSON.stringify({
-        provider: provider,
-        model: model,
-        style: style,
-        prompt_details: promptDetails.value || null,
-        // Ajout des options de génération
-        ethnicity: generationOptions.ethnicity || null,
-        gender: generationOptions.gender || null,
-        approx_age: generationOptions.approxAge || null, // Utiliser snake_case pour l'API
-        nationality: generationOptions.nationality || null,
-        job: generationOptions.job || null, // NOUVEAU
-        clothing: generationOptions.clothing || null, // NOUVEAU
-      }),
+    const result = await charactersApi.generate({
+      provider: provider,
+      model: model,
+      style: style,
+      prompt_details: promptDetails.value || null,
+      // Ajout des options de génération
+      ethnicity: generationOptions.ethnicity || null,
+      gender: generationOptions.gender || null,
+      approx_age: generationOptions.approxAge || null, // Utiliser snake_case pour l'API
+      nationality: generationOptions.nationality || null,
+      job: generationOptions.job || null, // NOUVEAU
+      clothing: generationOptions.clothing || null, // NOUVEAU
     });
-
-    if (!response.ok) {
-      let errorBody = null;
-      try { errorBody = await response.json(); } catch (e) { /* Ignore */ }
-      const error = new Error(`HTTP error! status: ${response.status}`);
-      error.response = { status: response.status, data: errorBody };
-      throw error;
-    }
-
-    const result = await response.json();
     generatedCharacter.value = result;
 
   } catch (error) {
@@ -720,8 +684,6 @@ const submitEditCharacter = async () => {
 // AJOUT: Fonction générique pour sauvegarder (créer ou mettre à jour)
 const saveCharacter = async (characterData) => {
   const isUpdate = !!characterData.id;
-  const url = isUpdate ? `${config.apiUrl}/api/characters/${characterData.id}` : `${config.apiUrl}/api/characters/`;
-  const method = isUpdate ? 'PUT' : 'POST';
 
   // Définir l'état de chargement approprié
   if (showEditDialog.value) isEditing.value = true;
@@ -729,22 +691,15 @@ const saveCharacter = async (characterData) => {
   editError.value = null; // Reset error in edit dialog
 
   try {
-    const response = await fetch(url, {
-      method: method,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': config.apiKey,
-      },
+    if (isUpdate) {
+      await charactersApi.update(characterData.id, characterData);
+    } else {
       // Ne pas envoyer l'ID dans le body pour la création
-      body: JSON.stringify(isUpdate ? characterData : { name: characterData.name, description: characterData.description, backstory: characterData.backstory }),
-    });
-
-    if (!response.ok) {
-      let errorBody = null;
-      try { errorBody = await response.json(); } catch (e) { /* Ignore */ }
-      const error = new Error(`HTTP error! status: ${response.status}`);
-      error.response = { status: response.status, data: errorBody };
-      throw error;
+      await charactersApi.create({
+        name: characterData.name,
+        description: characterData.description,
+        backstory: characterData.backstory,
+      });
     }
 
     // Fermer la dialogue active, rafraîchir la liste et afficher un succès
@@ -785,18 +740,7 @@ const confirmDeleteCharacter = async () => {
 
   isDeleting.value = true;
   try {
-    const response = await fetch(`${config.apiUrl}/api/characters/${deletingCharacter.value.id}`, {
-      method: 'DELETE',
-      headers: { 'x-api-key': config.apiKey },
-    });
-
-    if (!response.ok) {
-      let errorBody = null;
-      try { errorBody = await response.json(); } catch (e) { /* Ignore */ }
-      const error = new Error(`HTTP error! status: ${response.status}`);
-      error.response = { status: response.status, data: errorBody };
-      throw error;
-    }
+    await charactersApi.remove(deletingCharacter.value.id);
 
     closeDeleteConfirmDialog();
     await fetchCharacters(); // Recharger la liste

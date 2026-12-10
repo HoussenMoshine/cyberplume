@@ -1,5 +1,6 @@
 import { ref } from 'vue';
-import { config } from '@/config.js';
+import { aiApi } from '@/api/ai.js';
+import { styleApi } from '@/api/analysis.js';
 import { handleApiError } from '@/utils/errorHandler.js';
 
 /**
@@ -103,26 +104,11 @@ export function useAIActions(editorRef, selectedAiParamsRef, relevantCharactersR
     if (action === 'suggest') suggestions.value = [];
 
     try {
-      const response = await fetch(`/api/generate/text`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': config.apiKey },
-        signal: controller.signal,
-        body: JSON.stringify({
-          provider, model, prompt: promptTextForApi, action: apiAction, style,
-          custom_style_description: customStyleDescription,
-          character_context: characterContextPayload
-        })
-      });
-
-      if (!response.ok) {
-        let errorBody = null;
-        try { errorBody = await response.json(); } catch (e) { /* Ignorer */ }
-        const error = new Error(`HTTP error! status: ${response.status}`);
-        error.response = { status: response.status, data: errorBody };
-        throw error;
-      }
-
-      const data = await response.json();
+      const data = await aiApi.generate({
+        provider, model, prompt: promptTextForApi, action: apiAction, style,
+        custom_style_description: customStyleDescription,
+        character_context: characterContextPayload
+      }, controller.signal);
 
       if (data && data.generated_text) {
         handleAISuccess(action, data.generated_text);
@@ -191,21 +177,7 @@ export function useAIActions(editorRef, selectedAiParamsRef, relevantCharactersR
     formData.append('model', selectedAiParamsRef.value.model);
 
     try {
-      const response = await fetch(`/api/style/analyze-upload`, {
-        method: 'POST',
-        headers: { 'x-api-key': config.apiKey },
-        body: formData
-      });
-
-      if (!response.ok) {
-        let errorBody = null;
-        try { errorBody = await response.json(); } catch (e) { /* Ignorer */ }
-        const error = new Error(`HTTP error! status: ${response.status}`);
-        error.response = { status: response.status, data: errorBody };
-        throw error;
-      }
-
-      const data = await response.json();
+      const data = await styleApi.analyzeUpload(formData);
       console.log("useAIActions: analyzeStyleUpload - Analysis successful:", data);
       return data.style_description;
 
