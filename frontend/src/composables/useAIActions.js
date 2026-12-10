@@ -2,6 +2,7 @@ import { ref } from 'vue';
 import { aiApi } from '@/api/ai.js';
 import { styleApi } from '@/api/analysis.js';
 import { handleApiError } from '@/utils/errorHandler.js';
+import { logger } from '@/utils/logger.js';
 
 /**
  * Composable pour gérer les interactions avec l'API IA.
@@ -24,7 +25,7 @@ export function useAIActions(editorRef, selectedAiParamsRef, relevantCharactersR
   function getContextText(actionType) {
     if (!editorRef.value) return { text: '', isEmpty: true };
     const { from, to, empty } = editorRef.value.state.selection;
-    let text = '';
+    let text;
     if (!empty && ['reformulate', 'shorten', 'expand', 'dialogue'].includes(actionType)) {
       text = editorRef.value.state.doc.textBetween(from, to, ' ');
     } else {
@@ -118,7 +119,7 @@ export function useAIActions(editorRef, selectedAiParamsRef, relevantCharactersR
 
     } catch (error) {
       if (error.name === 'AbortError') {
-        console.log(`AI action "${action}" was cancelled.`);
+        logger.log(`AI action "${action}" was cancelled.`);
       } else {
         const userMessage = handleApiError(error, `action IA "${action}"`);
         generationError.value = userMessage;
@@ -137,7 +138,7 @@ export function useAIActions(editorRef, selectedAiParamsRef, relevantCharactersR
   function handleAISuccess(action, generatedText) {
     if (!editorRef.value) return;
 
-    console.log(`AI action '${action}' successful.`);
+    logger.log(`AI action '${action}' successful.`);
     generationError.value = null;
 
     switch (action) {
@@ -167,7 +168,7 @@ export function useAIActions(editorRef, selectedAiParamsRef, relevantCharactersR
         return null;
     }
 
-    console.log("useAIActions: analyzeStyleUpload - Starting analysis for file:", file.name);
+    logger.log("useAIActions: analyzeStyleUpload - Starting analysis for file:", file.name);
     isAnalyzing.value = true;
     generationError.value = null;
 
@@ -178,7 +179,7 @@ export function useAIActions(editorRef, selectedAiParamsRef, relevantCharactersR
 
     try {
       const data = await styleApi.analyzeUpload(formData);
-      console.log("useAIActions: analyzeStyleUpload - Analysis successful:", data);
+      logger.log("useAIActions: analyzeStyleUpload - Analysis successful:", data);
       return data.style_description;
 
     } catch (error) {

@@ -11,6 +11,7 @@ import Underline from '@tiptap/extension-underline';
 import Highlight from '@tiptap/extension-highlight';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
+import { logger } from '@/utils/logger.js';
 
 /**
  * Insère du texte brut dans l'éditeur en créant des paragraphes pour chaque ligne.
@@ -111,7 +112,7 @@ export function useTiptapEditor(
       // et éviter les conditions de concurrence. La sauvegarde se fait manuellement (Ctrl+S, bouton)
       // ou lors du changement de chapitre (géré par useChapterContent).
       // onBlur: ({ editor: blurredEditor }) => {
-      //   console.log('useTiptapEditor: Editor blurred');
+      //   logger.log('useTiptapEditor: Editor blurred');
       //   if (onBlurCallback) {
       //     onBlurCallback(blurredEditor); 
       //   }
@@ -123,12 +124,12 @@ export function useTiptapEditor(
     if (editor.value) {
       editor.value.destroy();
       editor.value = null;
-      console.log('useTiptapEditor: Editor instance destroyed.');
+      logger.log('useTiptapEditor: Editor instance destroyed.');
     }
   };
 
   onBeforeUnmount(() => {
-    console.log('useTiptapEditor: Before unmount, destroying editor...');
+    logger.log('useTiptapEditor: Before unmount, destroying editor...');
     destroyEditor();
   });
 

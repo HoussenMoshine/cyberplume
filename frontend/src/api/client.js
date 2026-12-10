@@ -14,7 +14,7 @@ export function buildUrl(path) {
 }
 
 async function parseError(response) {
-  let data = null;
+  let data;
   try {
     data = await response.json();
   } catch {

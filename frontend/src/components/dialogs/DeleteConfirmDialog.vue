@@ -34,7 +34,7 @@
         <v-btn
           color="error"
           variant="flat"
-@click="() => { console.log('[DeleteConfirmDialog] Delete button clicked'); $emit('confirm'); }"
+@click="() => { logger.log('[DeleteConfirmDialog] Delete button clicked'); $emit('confirm'); }"
           :loading="loading"
         >
           Supprimer
@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import { logger } from '@/utils/logger.js';
 import { IconAlertTriangle } from '@tabler/icons-vue';
 import { VDialog, VCard, VCardTitle, VCardText, VCardActions, VBtn, VSpacer } from 'vuetify/components';
 

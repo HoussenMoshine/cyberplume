@@ -113,24 +113,7 @@
         @apply-suggestion="handleApplySuggestion"
       />
 
-    <v-snackbar
-      v-model="snackbarVisible"
-      :color="snackbarColor"
-      :timeout="3000"
-      location="bottom right"
-      variant="elevated"
-    >
-      {{ snackbarText }}
-      <template v-slot:actions>
-        <v-btn
-          color="white"
-          variant="text"
-          @click="snackbarVisible = false"
-        >
-          Fermer
-        </v-btn>
-      </template>
-    </v-snackbar>
+    <!-- Snackbar : globale, montée par App.vue (état partagé useSnackbar) -->
   </v-navigation-drawer>
 </template>
 
@@ -152,6 +135,7 @@ import ChapterList from './ChapterList.vue';
 import { useProjects } from '@/composables/useProjects.js';
 import { useChapters } from '@/composables/useChapters.js';
 import { useAnalysis } from '@/composables/useAnalysis.js';
+import { useSnackbar } from '@/composables/useSnackbar.js';
 
 const props = defineProps({
   selectedChapterId: { type: [Number, String, null], default: null },
@@ -163,14 +147,10 @@ const props = defineProps({
 
 const emit = defineEmits(['chapter-selected', 'apply-suggestion-to-editor']);
 
-const snackbarVisible = ref(false);
-const snackbarText = ref('');
-const snackbarColor = ref('success');
-const showSnackbar = (text, color = 'success') => {
-  snackbarText.value = text;
-  snackbarColor.value = color;
-  snackbarVisible.value = true;
-};
+// Snackbar globale partagée (App.vue) — même signature que l'ancien local.
+const { displaySnackbar } = useSnackbar();
+const showSnackbar = (text, color = 'success', timeout = 3000) =>
+  displaySnackbar(text, color, timeout);
 
 const {
   projects, loadingProjects, errorProjects, submittingProject, deletingItem: deletingProjectItemState,

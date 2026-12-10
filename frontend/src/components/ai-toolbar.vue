@@ -105,24 +105,7 @@
       Impossible de charger les modèles pour {{ providerInfo[selectedProvider]?.title || selectedProvider }}. Vérifiez la configuration et l'état du serveur.
     </v-alert>
 
-    <!-- Snackbar pour les erreurs et informations -->
-    <v-snackbar
-      v-model="showSnackbar"
-      :timeout="snackbarTimeout"
-      :color="snackbarColor"
-      location="bottom right"
-      multi-line
-    >
-      {{ snackbarMessage }}
-      <template v-slot:actions>
-        <v-btn
-          variant="text"
-          @click="showSnackbar = false"
-        >
-          Fermer
-        </v-btn>
-      </template>
-    </v-snackbar>
+    <!-- Snackbar : globale, montée par App.vue (état partagé useSnackbar) -->
 
     <!-- Dialogue d'analyse de style -->
     <StyleAnalysisDialog
@@ -134,6 +117,7 @@
 </template>
 
 <script setup>
+import { logger } from '@/utils/logger.js';
 import { ref, computed, onMounted, watch, defineEmits } from 'vue';
 import { config } from '../config.js';
 import { handleApiError } from '../utils/errorHandler.js';
@@ -141,22 +125,15 @@ import { handleApiError } from '../utils/errorHandler.js';
 import { useAIModels, writingStyles } from '@/composables/useAIModels.js';
 import { useCustomStyle } from '@/composables/useCustomStyle.js';
 import StyleAnalysisDialog from './dialogs/StyleAnalysisDialog.vue';
+import { useSnackbar } from '@/composables/useSnackbar.js';
 
 // --- Événements émis ---
 const emit = defineEmits(['model-selected']);
 
-// --- Snackbar (local au composant) ---
-const showSnackbar = ref(false);
-const snackbarMessage = ref('');
-const snackbarColor = ref('info');
-const snackbarTimeout = ref(5000);
-
-const showSnackbarMessage = (message, color = 'error', timeout = 5000) => {
-  snackbarMessage.value = message;
-  snackbarColor.value = color;
-  snackbarTimeout.value = timeout;
-  showSnackbar.value = true;
-};
+// --- Snackbar globale (App.vue, état partagé phase 6) ---
+const { displaySnackbar } = useSnackbar();
+const showSnackbarMessage = (message, color = 'error', timeout = 5000) =>
+  displaySnackbar(message, color, timeout);
 
 // --- Utilisation des Composables ---
 const {
@@ -254,7 +231,7 @@ const emitSelection = () => {
         style: finalStyleValue, // Envoyer 'custom' ou la valeur standard
         customStyleDescription: styleDescToSend // Envoyer la description seulement si actif
     });
-    console.log("Emitted model-selected:", {
+    logger.log("Emitted model-selected:", {
         provider: selectedProvider.value,
         model: selectedModel.value,
         style: finalStyleValue,
@@ -263,7 +240,7 @@ const emitSelection = () => {
 };
 
 const handleProviderChange = async (newProvider) => {
-  console.log(`[handleProviderChange] Début - newProvider: ${newProvider}`);
+  logger.log(`[handleProviderChange] Début - newProvider: ${newProvider}`);
   modelSearch.value = '';
   selectedModel.value = null;
   errorLoadingModels.value = false;
@@ -273,22 +250,22 @@ const handleProviderChange = async (newProvider) => {
   }
   selectedStyleObject.value = findInitialStyle(); // Revenir à l'objet 'normal'
 
-  console.log(`[handleProviderChange] Appel de fetchModels pour ${newProvider}...`);
+  logger.log(`[handleProviderChange] Appel de fetchModels pour ${newProvider}...`);
   const success = await fetchModels(newProvider);
   if (success) {
       selectedModel.value = selectDefaultModel(newProvider);
-      console.log(`[handleProviderChange] Modèle par défaut sélectionné: ${selectedModel.value}`);
+      logger.log(`[handleProviderChange] Modèle par défaut sélectionné: ${selectedModel.value}`);
   } else {
       console.warn(`[handleProviderChange] Échec du chargement des modèles pour ${newProvider}`);
   }
   emitSelection();
-  console.log(`[handleProviderChange] Fin.`);
+  logger.log(`[handleProviderChange] Fin.`);
 };
 
 
 // Gère l'événement émis par le dialogue lorsque le style est appliqué
 const handleStyleApplied = (appliedStyleDescription) => {
-    console.log("Style applied from dialog:", appliedStyleDescription);
+    logger.log("Style applied from dialog:", appliedStyleDescription);
     // Le composable a déjà activé le style (isCustomStyleActive est true).
     // Le switch devrait se mettre à jour automatiquement via :model-value="isCustomStyleActive"
     // On peut optionnellement remettre le select de style standard à 'normal'
@@ -300,18 +277,18 @@ const handleStyleApplied = (appliedStyleDescription) => {
 
 // --- Lifecycle ---
 onMounted(async () => {
-  console.log("[ai-toolbar] Mounted. Fetching initial models...");
+  logger.log("[ai-toolbar] Mounted. Fetching initial models...");
   selectedStyleObject.value = findInitialStyle();
   const success = await fetchModels(selectedProvider.value);
   if (success) {
     selectedModel.value = selectDefaultModel(selectedProvider.value);
-    console.log(`[ai-toolbar] Initial default model selected: ${selectedModel.value}`);
+    logger.log(`[ai-toolbar] Initial default model selected: ${selectedModel.value}`);
   } else {
      console.error("[ai-toolbar] Failed to fetch initial models.");
   }
   // S'assurer que l'état initial du style personnalisé est correctement reflété
   if (isCustomStyleActive.value) {
-      console.log("[ai-toolbar] Custom style was active on mount.");
+      logger.log("[ai-toolbar] Custom style was active on mount.");
       // Le switch devrait être activé par :model-value
       // On remet le select standard à normal
       selectedStyleObject.value = findInitialStyle();

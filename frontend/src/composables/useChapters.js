@@ -44,7 +44,7 @@ export function useChapters(showSnackbar) {
     submittingChapter.value = true;
     chapterError.value = null;
     errorOnAddChapter.value = null; // Réinitialiser l'erreur spécifique à l'ajout
-    let newChapterResponse = null; // Renommé pour clarté
+    let newChapterResponse; // Renommé pour clarté
     try {
       newChapterResponse = await chaptersApi.create(projectId, { title: chapterTitle, content: '' });
 

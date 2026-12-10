@@ -35,6 +35,7 @@
 </template>
 
 <script setup>
+import { logger } from '@/utils/logger.js';
 import { computed } from 'vue';
 import { VListItem, VListItemTitle, VListItemSubtitle, VBtn, VIcon, VTooltip } from 'vuetify/components';
 
@@ -66,7 +67,7 @@ const handleItemClick = () => {
 };
 
 const triggerGenerateSummary = () => {
-  // console.log(`ChapterListItem: Emitting generate-summary for chapter ${props.chapter.id}`);
+  // logger.log(`ChapterListItem: Emitting generate-summary for chapter ${props.chapter.id}`);
   emit('generate-summary', props.chapter.id);
 };
 

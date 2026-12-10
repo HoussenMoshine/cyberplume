@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue';
+import { logger } from '@/utils/logger.js';
 
 // État global (module scope) pour le style personnalisé
 const customStyleDescription = ref(null);
@@ -18,7 +19,7 @@ export function useCustomStyle() {
     customStyleDescription.value = description;
     // Ne pas activer automatiquement, laisser l'utilisateur choisir
     // isCustomStyleActive.value = !!description;
-    console.log("Custom style description set:", description);
+    logger.log("Custom style description set:", description);
   };
 
   /**
@@ -28,7 +29,7 @@ export function useCustomStyle() {
   const activateCustomStyle = () => {
     if (customStyleDescription.value) {
       isCustomStyleActive.value = true;
-      console.log("Custom style activated.");
+      logger.log("Custom style activated.");
     } else {
       console.warn("Cannot activate custom style: No description available.");
     }
@@ -39,7 +40,7 @@ export function useCustomStyle() {
    */
   const deactivateCustomStyle = () => {
     isCustomStyleActive.value = false;
-    console.log("Custom style deactivated.");
+    logger.log("Custom style deactivated.");
   };
 
   /**
@@ -48,7 +49,7 @@ export function useCustomStyle() {
   const clearCustomStyle = () => {
     customStyleDescription.value = null;
     isCustomStyleActive.value = false;
-    console.log("Custom style cleared and deactivated.");
+    logger.log("Custom style cleared and deactivated.");
   };
 
   // Propriété calculée pour obtenir la description actuelle (utile pour l'API)

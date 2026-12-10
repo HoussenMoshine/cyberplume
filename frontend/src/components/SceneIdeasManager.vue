@@ -38,6 +38,7 @@
 </template>
 
 <script setup>
+import { logger } from '@/utils/logger.js';
 import { ref } from 'vue';
 import { VContainer, VRow, VCol, VCard, VCardTitle, VCardText, VCardActions, VBtn } from 'vuetify/components';
 import { IconBulb, IconSparkles } from '@tabler/icons-vue';
@@ -51,7 +52,7 @@ const openGenerateSceneIdeasDialog = () => {
 };
 
 const handleIdeasGenerated = (ideas) => {
-  console.log('Idées de scènes reçues dans SceneIdeasManager:', ideas);
+  logger.log('Idées de scènes reçues dans SceneIdeasManager:', ideas);
   // Pour l'instant, les idées sont affichées dans la dialogue elle-même.
   // On pourrait ajouter une logique ici si nécessaire (ex: les stocker, les afficher différemment).
   // displaySnackbar(`${ideas.length} idée(s) générée(s) !`, 'success');

@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { analysisApi } from '@/api/analysis.js';
 import { handleApiError } from '@/utils/errorHandler.js';
+import { logger } from '@/utils/logger.js';
 
 export function useAnalysis(showSnackbar) {
   // --- State for Consistency Analysis (Project Level) ---
@@ -19,10 +20,10 @@ export function useAnalysis(showSnackbar) {
     loadingAnalysis.value = true;
     errorAnalysis.value = null;
     analysisResult.value = null; // Reset previous results
-    console.log(`useAnalysis: Triggering consistency analysis for project ${projectId}...`);
+    logger.log(`useAnalysis: Triggering consistency analysis for project ${projectId}...`);
     try {
       analysisResult.value = await analysisApi.consistency(projectId); // Store the result
-      console.log(`useAnalysis: Consistency analysis complete for project ${projectId}.`);
+      logger.log(`useAnalysis: Consistency analysis complete for project ${projectId}.`);
     } catch (error) {
       // Log détaillé de l'erreur
       console.error("Error during consistency analysis:", error);
@@ -50,7 +51,7 @@ export function useAnalysis(showSnackbar) {
     loadingChapterAnalysis.value = true;
     errorChapterAnalysis.value = null;
     chapterAnalysisResult.value = null; // Reset previous results
-    console.log(`useAnalysis: Triggering content analysis for chapter ${chapterId} using provider: ${provider}, model: ${model}`);
+    logger.log(`useAnalysis: Triggering content analysis for chapter ${chapterId} using provider: ${provider}, model: ${model}`);
     try {
       const payload = { provider: provider };
       if (model) {
@@ -58,7 +59,7 @@ export function useAnalysis(showSnackbar) {
       }
       // MODIFIÉ: Utilisation d'un chemin relatif pour l'API
       chapterAnalysisResult.value = await analysisApi.chapterContent(chapterId, payload); // Store the result
-      console.log(`useAnalysis: Content analysis complete for chapter ${chapterId}. Found ${chapterAnalysisResult.value?.suggestions?.length || 0} suggestions.`);
+      logger.log(`useAnalysis: Content analysis complete for chapter ${chapterId}. Found ${chapterAnalysisResult.value?.suggestions?.length || 0} suggestions.`);
     } catch (error) {
       // Log détaillé de l'erreur 422 ou autre
       console.error(`Error during chapter content analysis (chapter ${chapterId}):`, error);

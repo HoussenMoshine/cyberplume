@@ -106,8 +106,8 @@
 
           <div v-if="filteredAndSortedSuggestions && filteredAndSortedSuggestions.length > 0">
             <v-card
-              v-for="(suggestion, index) in filteredAndSortedSuggestions"
-              :key="index"
+              v-for="suggestion in filteredAndSortedSuggestions"
+              :key="suggestion.start_index + '-' + suggestion.end_index"
               class="mb-3"
               variant="outlined"
             >

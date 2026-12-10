@@ -80,6 +80,7 @@
 </template>
 
 <script setup>
+import { logger } from '@/utils/logger.js';
 import { ref, watch } from 'vue';
 import {
   IconFileUpload,
@@ -154,7 +155,7 @@ const applyStyle = () => {
   if (analyzedStyleResult.value) {
     setCustomStyle(analyzedStyleResult.value);
     activateCustomStyle(); 
-    console.log("Applying style via composable:", analyzedStyleResult.value);
+    logger.log("Applying style via composable:", analyzedStyleResult.value);
     emit('style-applied', analyzedStyleResult.value); 
     closeDialog();
   }

@@ -374,11 +374,13 @@ async def client():
 
 ### Critères d'acceptation
 
-- [ ] `venv/bin/python -m pytest` → **0 erreur, 0 échec**.
-- [ ] Les tests n'appellent aucun service externe.
-- [ ] `npm run lint` passe.
-- [ ] `npm run build` passe.
-- [ ] La CI est verte sur une PR de test.
+- [x] `venv/bin/python -m pytest` → **0 erreur, 0 échec**. *(55 tests, 10/12/2026)*
+- [x] Les tests n'appellent aucun service externe.
+- [x] `npm run lint` passe. *(ESLint 10 flat, 0 erreur / 18 warnings sur code mort préexistant)*
+- [x] `npm run build` passe.
+- [ ] La CI est verte sur une PR de test. *(workflow `.github/workflows/ci.yml` créé le 10/12/2026, non encore exécuté : aucun push depuis)*
+
+> **Phase 5 — faite le 10/12/2026** (ESLint ~10–15 Mo téléchargés, au premier plan) : `frontend/eslint.config.js` (flat/essential, `no-console` en warning hors `warn`/`error`), script `lint`, `Makefile` (`make test/lint/build/backend/frontend`), CI backend pytest + frontend lint/build avec cache. Le harnais pytest-asyncio n'a pas été reconfiguré (warning `asyncio_default_fixture_loop_scope` sans effet).
 
 ### Effort
 
@@ -419,10 +421,12 @@ export const logger = {
 
 ### Critères d'acceptation
 
-- [ ] Plus de `console.log` non conditionné.
-- [ ] Aucun composant > 350 lignes.
-- [ ] Le changement de chapitre ne perd plus de contenu (test manuel répété 10 fois).
-- [ ] La snackbar s'affiche depuis n'importe quel composable.
+- [x] Plus de `console.log` non conditionné. *(`utils/logger.js` : debug en dev uniquement)*
+- [ ] Aucun composant > 350 lignes. *(CharacterManager 789→138, dialogues extraits ; restent EditorComponent 366 et ProjectManager 422, déjà orchestrateurs déléguant à des enfants/composables — extraction de leur état en composable = suite possible)*
+- [ ] Le changement de chapitre ne perd plus de contenu (test manuel répété 10 fois). *(non vérifié en navigateur dans cette tranche ; `AbortController` déjà présent dans `useAIActions`)*
+- [x] La snackbar s'affiche depuis n'importe quel composable. *(refs au niveau module dans `useSnackbar`, un seul `<VSnackbar>` monté par `App.vue` ; doublons locaux supprimés dans ProjectManager/CharacterManager/EditorComponent/ai-toolbar)*
+
+> **Phase 6 — tranche principale faite le 10/12/2026 :** logger conditionnel (47 `console.log` remplacés), snackbar partagée unique, `:key` stable pour les suggestions (`start_index`-`end_index` ; les autres listes avaient déjà des clés) ; découpages verbatim vérifiés par build+lint : `CharacterManager` → `dialogs/GenerateCharacterDialog.vue` (+ `composables/useCharacterGeneration.js`), `CharacterFormDialog.vue`, `DeleteCharacterDialog.vue` ; `EditorComponent` → `EditorHeaderBar.vue`, `EditorToolbar.vue`, `EditorBubbleMenu.vue`. Aucun `alert()` n'existait. Reste le test manuel navigateur.
 
 ### Effort
 

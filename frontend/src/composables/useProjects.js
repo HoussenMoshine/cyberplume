@@ -1,6 +1,7 @@
 import { ref, reactive } from 'vue';
 import { projectsApi } from '@/api/projects.js';
 import { handleApiError } from '@/utils/errorHandler.js';
+import { logger } from '@/utils/logger.js';
 
 export function useProjects() {
   const projects = ref([]);
@@ -14,12 +15,12 @@ export function useProjects() {
   const exportError = ref(null);
 
   async function fetchProjects() {
-    console.log('useProjects: Fetching projects...');
+    logger.log('useProjects: Fetching projects...');
     loadingProjects.value = true;
     errorProjects.value = null;
     try {
       projects.value = await projectsApi.list();
-      console.log('useProjects: Projects fetched successfully.', projects.value.length);
+      logger.log('useProjects: Projects fetched successfully.', projects.value.length);
     } catch (error) {
       errorProjects.value = handleApiError(error, 'récupération des projets');
       console.error('useProjects: Failed to fetch projects:', error);
@@ -29,13 +30,13 @@ export function useProjects() {
   }
 
   async function addProject(projectData) {
-    console.log('useProjects: Adding project...', projectData);
+    logger.log('useProjects: Adding project...', projectData);
     submittingProject.value = true;
     errorProjects.value = null;
     try {
       const newProject = await projectsApi.create(projectData);
       projects.value.push(newProject);
-      console.log('useProjects: Project added successfully.', newProject);
+      logger.log('useProjects: Project added successfully.', newProject);
       return newProject;
     } catch (error) {
       errorProjects.value = handleApiError(error, 'ajout du projet');
@@ -47,7 +48,7 @@ export function useProjects() {
   }
 
   async function updateProject(projectId, projectData) {
-    console.log(`useProjects: Updating project ${projectId}...`, projectData);
+    logger.log(`useProjects: Updating project ${projectId}...`, projectData);
     submittingProject.value = true;
     errorProjects.value = null;
     try {
@@ -56,7 +57,7 @@ export function useProjects() {
       if (index !== -1) {
         projects.value[index] = updatedProject;
       }
-      console.log('useProjects: Project updated successfully.', updatedProject);
+      logger.log('useProjects: Project updated successfully.', updatedProject);
       return updatedProject;
     } catch (error) {
       errorProjects.value = handleApiError(error, `mise à jour du projet ${projectId}`);
@@ -68,14 +69,14 @@ export function useProjects() {
   }
 
   async function deleteProject(projectId) {
-    console.log(`useProjects: Deleting project ${projectId}...`);
+    logger.log(`useProjects: Deleting project ${projectId}...`);
     deletingItem.type = 'project';
     deletingItem.id = projectId;
     errorProjects.value = null;
     try {
       await projectsApi.remove(projectId);
       projects.value = projects.value.filter(p => p.id !== projectId);
-      console.log(`useProjects: Project ${projectId} deleted successfully.`);
+      logger.log(`useProjects: Project ${projectId} deleted successfully.`);
       return true;
     } catch (error) {
       if (error.response?.status === 404) {
@@ -93,14 +94,14 @@ export function useProjects() {
   }
 
   async function exportProject(projectId, format) {
-    console.log(`useProjects: Exporting project ${projectId} as ${format}...`);
+    logger.log(`useProjects: Exporting project ${projectId} as ${format}...`);
     exportingProjectId.value = projectId;
     exportingFormat.value = format;
     exportError.value = null;
 
     try {
       const filename = await projectsApi.export(projectId, format);
-      console.log(`useProjects: Project ${projectId} exported successfully as ${filename}.`);
+      logger.log(`useProjects: Project ${projectId} exported successfully as ${filename}.`);
       return true;
     } catch (error) {
       exportError.value = handleApiError(error, `export du projet ${projectId} en ${format}`);

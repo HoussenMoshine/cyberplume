@@ -1,80 +1,17 @@
 <template>
   <div class="editor-component-wrapper">
     <v-container :fluid="isDistractionFree" :class="{ 'pa-0': isDistractionFree }">
-      <div class="mb-2 d-flex align-center" v-if="!isDistractionFree">
-        <v-chip v-if="localChapterId" color="blue" label size="small">
-          Chapitre Actif
-        </v-chip>
-        <v-chip v-else color="grey" label size="small">
-          Aucun contenu sélectionné
-        </v-chip>
+      <EditorHeaderBar
+        :chapter-id="localChapterId"
+        :title="localTitle"
+        :is-distraction-free="isDistractionFree"
+        :is-saving="isSaving"
+        :has-unsaved-changes="hasUnsavedChanges"
+        @toggle-distraction-free="toggleDistractionFree"
+        @save="triggerManualSave"
+      />
 
-        <span v-if="localTitle" class="ml-2 font-weight-bold text-subtitle-1">{{ localTitle }}</span>
-        <v-spacer></v-spacer>
-
-        <v-tooltip location="bottom">
-          <template v-slot:activator="{ props: tooltipProps }">
-            <v-btn
-              icon
-              variant="tonal"
-              :color="isDistractionFree ? 'grey' : 'secondary'"
-              @click="toggleDistractionFree"
-              v-bind="tooltipProps"
-              size="small"
-              class="mr-2"
-            >
-              <component :is="isDistractionFree ? IconMinimize : IconMaximize" size="20" />
-            </v-btn>
-          </template>
-          <span>{{ isDistractionFree ? 'Quitter le mode sans distraction' : 'Mode sans distraction' }}</span>
-        </v-tooltip>
-
-        <v-tooltip location="bottom">
-          <template v-slot:activator="{ props: tooltipProps }">
-            <v-btn
-              icon
-              variant="tonal"
-              color="primary"
-              @click="triggerManualSave"
-              :disabled="isSaving || !localChapterId"
-              :loading="isSaving"
-              v-bind="tooltipProps"
-              size="small"
-            >
-              <img :src="EnregistrerIconURL" alt="Enregistrer" width="20" height="20" />
-            </v-btn>
-          </template>
-          <span>Enregistrer ({{ hasUnsavedChanges ? 'Modifications non enregistrées' : 'À jour' }})</span>
-        </v-tooltip>
-      </div>
-
-      <v-toolbar density="compact" flat class="mb-2 editor-toolbar" v-if="editor && editor.isEditable && !isDistractionFree">
-        <v-btn icon size="small" @click="editor.chain().focus().toggleBold().run()" :class="{ 'is-active': editor.isActive('bold') }">
-          <IconBold size="20" />
-        </v-btn>
-        <v-btn icon size="small" @click="editor.chain().focus().toggleItalic().run()" :class="{ 'is-active': editor.isActive('italic') }">
-          <IconItalic size="20" />
-        </v-btn>
-        <v-btn icon size="small" @click="editor.chain().focus().toggleStrike().run()" :class="{ 'is-active': editor.isActive('strike') }">
-          <IconStrikethrough size="20" />
-        </v-btn>
-        <v-divider vertical inset class="mx-1"></v-divider>
-        <v-btn icon size="small" @click="editor.chain().focus().setParagraph().run()" :class="{ 'is-active': editor.isActive('paragraph') }">
-          <IconTypography size="20" />
-        </v-btn>
-        <v-btn icon size="small" @click="editor.chain().focus().toggleHeading({ level: 1 }).run()" :class="{ 'is-active': editor.isActive('heading', { level: 1 }) }">
-          <IconH1 size="20" />
-        </v-btn>
-        <v-btn icon size="small" @click="editor.chain().focus().toggleHeading({ level: 2 }).run()" :class="{ 'is-active': editor.isActive('heading', { level: 2 }) }">
-          <IconH2 size="20" />
-        </v-btn>
-        
-        <v-divider vertical inset class="mx-1"></v-divider>
-        <v-btn icon size="small" @click="editor.chain().focus().setHorizontalRule().run()">
-          <IconMinus size="20" />
-        </v-btn>
-        
-      </v-toolbar>
+      <EditorToolbar :editor="editor" :is-distraction-free="isDistractionFree" />
 
       <!-- Indicateur de chargement chapitre / sauvegarde -->
       <v-progress-linear
@@ -89,23 +26,14 @@
         <v-col cols="12" :md="isDistractionFree ? 12 : 9">
           <div class="editor-wrapper mb-4" :class="{ 'distraction-free-editor': isDistractionFree }">
             <editor-content :editor="editor" />
-            <bubble-menu
-              v-if="editor && !isDistractionFree"
+            <EditorBubbleMenu
               :editor="editor"
-              :tippy-options="{ duration: 100, placement: 'top-start' }"
-              plugin-key="textActionsBubbleMenu"
-              class="bubble-menu-style"
-            >
-              <v-btn density="compact" variant="text" @click="triggerReformulate" :disabled="isAIGenerating" class="ma-1">
-                Reformuler
-              </v-btn>
-              <v-btn density="compact" variant="text" @click="triggerShorten" :disabled="isAIGenerating" class="ma-1">
-                Raccourcir
-              </v-btn>
-              <v-btn density="compact" variant="text" @click="triggerExpand" :disabled="isAIGenerating" class="ma-1">
-                Développer
-              </v-btn>
-            </bubble-menu>
+              :is-distraction-free="isDistractionFree"
+              :disabled="isAIGenerating"
+              @reformulate="triggerReformulate"
+              @shorten="triggerShorten"
+              @expand="triggerExpand"
+            />
           </div>
 
           <!-- Overlay pour le chargement IA -->
@@ -197,26 +125,14 @@
        </v-btn>
 
 
-      <v-snackbar
-        v-model="isSnackbarVisible"
-        :color="snackbarColor"
-        :timeout="snackbarTimeout"
-        location="bottom right"
-      >
-        {{ snackbarMessage }}
-        <template v-slot:actions>
-          <v-btn color="white" variant="text" @click="isSnackbarVisible = false">
-            Fermer
-          </v-btn>
-        </template>
-      </v-snackbar>
+      <!-- Snackbar : globale, montée par App.vue (état partagé useSnackbar) -->
     </v-container>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
-import { EditorContent, BubbleMenu } from '@tiptap/vue-3';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { EditorContent } from '@tiptap/vue-3';
 import { useTiptapEditor } from '@/composables/useTiptapEditor.js';
 import { useAIActions } from '@/composables/useAIActions.js';
 import { useChapterContent } from '@/composables/useChapterContent.js';
@@ -225,21 +141,14 @@ import { useSnackbar } from '@/composables/useSnackbar.js';
 import ActionPanel from './ActionPanel.vue';
 import AiToolbar from './ai-toolbar.vue';
 import ChapterSummary from './ChapterSummary.vue';
+import EditorHeaderBar from './EditorHeaderBar.vue';
+import EditorToolbar from './EditorToolbar.vue';
+import EditorBubbleMenu from './EditorBubbleMenu.vue';
 
-import {
-  IconBold, IconItalic, IconStrikethrough, IconTypography, IconH1, IconH2, IconMinus,
-  IconMaximize, IconMinimize, IconX
-} from '@tabler/icons-vue';
-import EnregistrerIconURL from '@/assets/enregistrer.svg';
+import { IconMinimize } from '@tabler/icons-vue';
 
 // --- Composables ---
-const { 
-  displaySnackbar, 
-  showSnackbar: isSnackbarVisible, 
-  snackbarMessage, 
-  snackbarColor, 
-  snackbarTimeout 
-} = useSnackbar();
+const { displaySnackbar } = useSnackbar();
 
 const { editor, initializeEditor, destroyEditor, applySuggestion, insertAIText } = useTiptapEditor();
 

@@ -2,6 +2,7 @@ import { ref, reactive } from 'vue';
 import { aiApi } from '@/api/ai.js';
 import { config } from '@/config.js';
 import { handleApiError } from '@/utils/errorHandler.js';
+import { logger } from '@/utils/logger.js';
 
 // Données statiques (peuvent rester ici ou être importées si définies ailleurs)
 const providerInfo = {
@@ -38,7 +39,7 @@ export function useAIModels(showSnackbar) {
 
     loadingModels.value = true;
     errorLoadingModels.value = false; // Reset l'erreur globale avant de fetch
-    console.log(`useAIModels: Fetching models for ${provider}...`);
+    logger.log(`useAIModels: Fetching models for ${provider}...`);
     try {
       const data = await aiApi.models(provider);
       if (data && data.models) {
@@ -57,7 +58,7 @@ export function useAIModels(showSnackbar) {
           } catch (e) { console.error("Erreur normalisation modèle:", e, model); return null; }
         }).filter(m => m !== null);
         availableModels[provider] = normalizedModels;
-        console.log(`useAIModels: Models fetched for ${provider}:`, normalizedModels.length);
+        logger.log(`useAIModels: Models fetched for ${provider}:`, normalizedModels.length);
         return true; // Succès
       } else {
         throw new Error('Réponse API invalide.');
