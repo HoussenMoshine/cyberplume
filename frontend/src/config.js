@@ -3,15 +3,12 @@
 // toutes les requêtes passent par /api et le cookie de session HttpOnly.
 export const config = {
   defaultProvider: 'gemini',
+  // Aucun modèle codé en dur : defaultModel null signifie « premier modèle
+  // retourné par GET /api/models/{provider} » (voir les replis dans
+  // useAIModels.js, CharacterManager.vue, GenerateSceneIdeasDialog.vue).
   providers: {
-    gemini: {
-      defaultModel: 'gemini-1.5-flash-latest' // Mis à jour vers un modèle plus récent et recommandé
-    },
-    mistral: {
-      defaultModel: 'mistral-medium'
-    },
-    openrouter: {
-      defaultModel: 'anthropic/claude-3-opus-20240229'
-    }
+    gemini: { defaultModel: null },
+    mistral: { defaultModel: null },
+    openrouter: { defaultModel: null }
   }
 };

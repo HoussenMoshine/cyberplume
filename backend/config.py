@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     openrouter_api_key: Optional[str] = Field(None, validation_alias="OPENROUTER_API_KEY")
     default_max_tokens_scene_ideas: int = Field(default=500, validation_alias="DEFAULT_MAX_TOKENS_SCENE_IDEAS")
     cyberplume_fernet_key: Optional[str] = Field(None, validation_alias="CYBERPLUME_FERNET_KEY")
+    # Cookie de session : Secure uniquement derrière HTTPS (défaut : HTTP local).
+    cookie_secure: bool = Field(default=False, validation_alias="CYBERPLUME_COOKIE_SECURE")
+    # Timeout (secondes) appliqué aux appels des fournisseurs IA.
+    ai_timeout_seconds: int = Field(default=90, validation_alias="AI_TIMEOUT_SECONDS")
+    # Modèles de repli si l'interface n'en sélectionne aucun. La source de vérité
+    # reste le listing GET /api/models/{provider} ; ces valeurs ne sont là que
+    # pour les appels programmatiques sans modèle explicite. Surchargeables par env.
+    default_gemini_model: str = Field(default="gemini-1.5-flash-latest", validation_alias="DEFAULT_GEMINI_MODEL")
+    default_mistral_model: str = Field(default="mistral-small-latest", validation_alias="DEFAULT_MISTRAL_MODEL")
+    default_openrouter_model: str = Field(default="openai/gpt-3.5-turbo", validation_alias="DEFAULT_OPENROUTER_MODEL")
 
     @field_validator('cyberplume_fernet_key', mode='before')
     @classmethod

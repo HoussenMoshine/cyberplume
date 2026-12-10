@@ -6,6 +6,7 @@ from typing import List, Dict, Any
 from backend.crud_api_keys import get_decrypted_api_key # Import ajouté
 from backend.database import get_db
 from backend.ai_services.factory import create_adapter
+from backend.ai_services.base import AIProviderError, GenerationRequest
 from backend.schemas import SceneIdeaRequest, SceneIdeaResponse
 from backend.config import Settings, get_settings
 
@@ -65,12 +66,12 @@ async def generate_scene_ideas(
         logging.debug(f"Full prompt for scene ideas: {full_prompt}")
         logging.info(f"Calling AI service. Provider: {request_data.ai_provider}, Model: {request_data.model}, Max Tokens: {settings.default_max_tokens_scene_ideas}, Temperature: {request_data.temperature}")
         generated_ideas_raw = await ai_service.generate(
-            prompt=full_prompt,
-            max_tokens=settings.default_max_tokens_scene_ideas,
-            temperature=request_data.temperature,
-            action="generer_idees_scene" # Action spécifique pour utiliser le prompt tel quel
-            # RAPPEL: Le paramètre 'action' manque ici et pourrait être nécessaire.
-            # À investiguer après avoir résolu le problème de clé/init.
+            GenerationRequest(
+                prompt=full_prompt,
+                action="generer_idees_scene", # Action spécifique pour utiliser le prompt tel quel
+                max_tokens=settings.default_max_tokens_scene_ideas,
+                temperature=request_data.temperature,
+            )
         )
         logging.info(f"Raw response from AI for scene ideas: {generated_ideas_raw}")
 
@@ -86,6 +87,9 @@ async def generate_scene_ideas(
 
         return SceneIdeaResponse(ideas=ideas)
 
+    except AIProviderError as e:
+        logging.error(f"AIProviderError in generate_scene_ideas: {e}", exc_info=True)
+        raise HTTPException(status_code=e.status_code, detail=str(e))
     except ValueError as ve:
         logging.error(f"ValueError in generate_scene_ideas: {ve}", exc_info=True)
         raise HTTPException(status_code=400, detail=str(ve))

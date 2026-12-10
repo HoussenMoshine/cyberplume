@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from .. import models
 from ..ai_services.factory import create_adapter
+from ..ai_services.base import GenerationRequest
 from ..config import settings
 from ..crud_api_keys import get_decrypted_api_key
 from ..schemas import (
@@ -136,7 +137,7 @@ async def _call_ai(ai_service, prompt: str, provider: str) -> str:
         raise NotImplementedError(
             f"Le service IA {provider} ne supporte pas de méthode de génération reconnue."
         )
-    response_obj = await ai_service.generate(prompt)
+    response_obj = await ai_service.generate(GenerationRequest(prompt=prompt))
     return response_obj.text if hasattr(response_obj, "text") else str(response_obj)
 
 

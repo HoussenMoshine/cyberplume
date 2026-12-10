@@ -7,6 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # Utilisation exclusive d'imports relatifs pour les modules locaux
 from .ai_services import create_adapter
+from .ai_services.base import AIProviderError
+from .ai_services.base import GenerationRequest as AIGenerationRequest
 from .config import settings
 from .schemas import GenerationRequest
 # Routeurs métier : projects, characters, export, scenes, analysis, style, api_keys_config, ideas
@@ -148,7 +150,7 @@ async def get_model_info(
     try:
         logging.info(f"Creating adapter for provider: {provider_lower} using key from {key_source}")
         adapter = create_adapter(provider_lower, api_key_to_use)
-        models = adapter.get_available_models()
+        models = await adapter.list_models()
         logging.debug(f"Retrieved models for {provider_lower}: {models}")
 
         return {
@@ -157,7 +159,9 @@ async def get_model_info(
             "key_source": key_source,
             "models": models
         }
-    except ValueError as e: # Erreurs de create_adapter ou get_available_models
+    except AIProviderError as e:
+        raise HTTPException(status_code=e.status_code, detail=str(e))
+    except ValueError as e: # Erreurs de create_adapter
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         logging.error(f"Erreur lors de la récupération des modèles pour {provider_lower}: {str(e)}")
@@ -223,17 +227,21 @@ async def generate_text(
         logging.info(f"Creating adapter for provider: {provider_lower} using key from {key_source} for text generation")
         adapter = create_adapter(provider_lower, api_key_to_use, request.model)
         generated_text = await adapter.generate(
-            prompt=request.prompt,
-            action=request.action,
-            style=request.style,
-            characters=request.characters,
-            scene_goal=request.scene_goal,
-            key_elements=request.key_elements,
-            custom_style_description=request.custom_style_description,
-            character_context=request.character_context
+            AIGenerationRequest(
+                prompt=request.prompt,
+                action=request.action,
+                style=request.style,
+                characters=request.characters,
+                scene_goal=request.scene_goal,
+                key_elements=request.key_elements,
+                custom_style_description=request.custom_style_description,
+                character_context=request.character_context,
+            )
         )
         return {"generated_text": generated_text, "raw_response": getattr(adapter, 'raw_response', None)}
-    except ValueError as e: # Erreurs de create_adapter ou generate
+    except AIProviderError as e:
+        raise HTTPException(status_code=e.status_code, detail=str(e))
+    except ValueError as e: # Erreurs de create_adapter
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) # Ici status est bien l'objet importé
     except Exception as e:
         logging.error(f"Erreur lors de la génération de texte pour {provider_lower}: {str(e)}")

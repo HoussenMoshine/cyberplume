@@ -241,6 +241,9 @@ class StyleAnalysisResponse(BaseModel):
 class CharacterContext(BaseModel):
     name: str
     description: Optional[str] = None
+    # Lu par prompt_builder ; son absence dans ce schéma (jusqu'à la phase 4)
+    # faisait planter toute génération avec contexte personnage.
+    backstory: Optional[str] = None
 
 
 class GenerationRequest(BaseModel):

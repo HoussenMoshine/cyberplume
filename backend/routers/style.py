@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, UploadFile, HTTPException, Depends, Request
 
 from backend.ai_services.factory import create_adapter # Correction: Importer create_adapter
 from backend.ai_services.ai_adapter import AIAdapter
+from backend.ai_services.base import AIProviderError, GenerationRequest
 from backend.utils.text_extractor import extract_text_from_file
 from backend.config import Settings, get_settings # Pour accéder aux clés API etc.
 
@@ -159,9 +160,11 @@ async def analyze_style_from_upload(
         # For now, let's assume generate can handle this task.
         # We might need to adjust temperature or other parameters for analysis vs generation.
         analyzed_style = await ai_service.generate(
-            prompt=analysis_prompt,
-            max_tokens=100, # Limit response size for style description
-            temperature=0.5 # Lower temperature for more objective analysis
+            GenerationRequest(
+                prompt=analysis_prompt,
+                max_tokens=100, # Limit response size for style description
+                temperature=0.5, # Lower temperature for more objective analysis
+            )
         )
         logger.info(f"Received style analysis result for {file.filename}: {analyzed_style}")
 
@@ -177,6 +180,9 @@ async def analyze_style_from_upload(
     except HTTPException:
          # Re-raise HTTPExceptions from get_configured_ai_service
          raise
+    except AIProviderError as e:
+        logger.error(f"AI provider error during style analysis for {file.filename}: {e}", exc_info=True)
+        raise HTTPException(status_code=e.status_code, detail=str(e))
     except Exception as e:
         logger.error(f"AI service call failed during style analysis for {file.filename}: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"AI service failed to analyze style: {e}")

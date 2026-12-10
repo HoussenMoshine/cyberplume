@@ -50,7 +50,7 @@ async def login(payload: LoginRequest, response: Response):
         max_age=SESSION_MAX_AGE,
         httponly=True,
         samesite="strict",
-        secure=False,  # HTTP local ; passer à True derrière HTTPS.
+        secure=settings.cookie_secure,  # True uniquement derrière HTTPS (CYBERPLUME_COOKIE_SECURE).
         path="/",
     )
     return {"authenticated": True}
@@ -59,7 +59,9 @@ async def login(payload: LoginRequest, response: Response):
 @router.post("/logout")
 async def logout(response: Response):
     """Efface le cookie de session."""
-    response.delete_cookie(key=SESSION_COOKIE, path="/", samesite="strict")
+    response.delete_cookie(
+        key=SESSION_COOKIE, path="/", samesite="strict", secure=settings.cookie_secure
+    )
     return {"authenticated": False}
 
 

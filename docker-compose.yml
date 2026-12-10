@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile.backend
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - ./instance:/app/instance # Persistance de la base de données
       - ./backend:/app/backend   # Montage du code source pour le hot-reload
@@ -17,7 +17,7 @@ services:
       context: .
       dockerfile: Dockerfile.frontend-dev
     ports:
-      - "5173:5173" # Port par défaut de Vite
+      - "127.0.0.1:5173:5173" # Port par défaut de Vite, lié à localhost uniquement
     volumes:
       - ./frontend:/app # Montage du code source pour le hot-reloading
       - /app/node_modules # Cache des node_modules du conteneur pour éviter l'écrasement par le montage local

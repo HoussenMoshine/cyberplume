@@ -11,6 +11,7 @@ from backend import models, schemas
 from backend.database import get_db # Fonction pour obtenir la session DB
 # Importer la factory IA et la configuration pour les clés API
 from backend.ai_services.factory import create_adapter # Correction: Importer create_adapter
+from backend.ai_services.base import AIProviderError, GenerationRequest
 from backend.config import Settings, get_settings # Importer Settings et get_settings
 from backend.crud_api_keys import get_decrypted_api_key # MODIFIÉ: Importer la fonction pour les clés API
 
@@ -149,12 +150,8 @@ async def generate_character(request: schemas.CharacterGenerateRequest, settings
         # Appeler la méthode generate de l'adaptateur avec le prompt enrichi
         logging.info(f"Calling AI service '{request.provider}' (model: {request.model or 'default'}) with action '{action}' and style '{request.style or 'normal'}'")
         logging.debug(f"Prompt sent to AI: {prompt_base}") # Log le prompt complet pour debug
-        raw_response = await ai_service.generate( # AJOUT DE 'await' ICI
-            prompt=prompt_base, # Utiliser le prompt enrichi
-            action=action,
-            style=request.style
-            # NOTE: Pour l'instant, on passe les caractéristiques via le prompt.
-            # Une évolution pourrait être de les passer comme arguments séparés si les adaptateurs le supportent.
+        raw_response = await ai_service.generate(
+            GenerationRequest(prompt=prompt_base, action=action, style=request.style)
         )
         logging.info(f"Raw response from AI: {raw_response}")
 
@@ -197,6 +194,9 @@ async def generate_character(request: schemas.CharacterGenerateRequest, settings
             raw_response=raw_response
         )
 
+    except AIProviderError as e:
+        logging.error(f"AI provider error during character generation: {e}", exc_info=True)
+        raise HTTPException(status_code=e.status_code, detail=str(e))
     except ValueError as ve:
         logging.error(f"Value error during character generation: {ve}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))

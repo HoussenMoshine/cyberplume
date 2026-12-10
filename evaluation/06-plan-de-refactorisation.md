@@ -315,12 +315,14 @@ Passer aux SDK actuels, unifier les prompts, rendre les appels robustes.
 
 ### Critères d'acceptation
 
-- [ ] Les trois providers génèrent du texte avec un prompt court.
-- [ ] Une clé invalide renvoie une erreur 401/502 claire, pas une chaîne `"Erreur…"`.
-- [ ] Un modèle inexistant renvoie une erreur explicite.
-- [ ] Aucun modèle n'est codé en dur dans les adaptateurs.
-- [ ] Le listing `/models/{provider}` alimente les valeurs par défaut du frontend.
-- [ ] Un appel ne bloque pas la boucle d'événements (OpenRouter async).
+- [ ] Les trois providers génèrent du texte avec un prompt court. *(non vérifié en réel : aucun appel API pendant la phase 4a)*
+- [ ] Une clé invalide renvoie une erreur 401/502 claire, pas une chaîne `"Erreur…"`. *(implémenté via `AIProviderError`, non prouvé en réel)*
+- [ ] Un modèle inexistant renvoie une erreur explicite. *(implémenté via le mapping 404/`AIProviderError`, non prouvé en réel)*
+- [x] Aucun modèle n'est codé en dur dans les adaptateurs. *(défauts dans `backend/config.py`, surchargeables par env)*
+- [x] Le listing `/models/{provider}` alimente les valeurs par défaut du frontend. *(`defaultModel: null` → premier modèle du listing)*
+- [x] Un appel ne bloque pas la boucle d'événements (OpenRouter async). *(`httpx.AsyncClient` ; Gemini/Mistral `list_models` en `asyncio.to_thread`)*
+
+> **Phase 4a (hors-ligne, sans téléchargement) — faite :** `ai_services/prompt_builder.py` unique (tâche 1), `ai_services/base.py` avec `AIProviderError` + `GenerationRequest` interne (tâche 2), OpenRouter en `httpx` async avec un réessai (tâche 5, option 1 du §6 de `04`), modèles en dur supprimés adaptateurs **et** frontend (tâche 6), timeouts + erreurs normalisées + logs sans contenu des prompts (tâche 7, retry limité à OpenRouter). Prompt « scène » canonique = ancienne version Gemini pour les trois providers. Bug corrigé au passage : `CharacterContext` sans champ `backstory` faisait planter toute génération avec contexte personnage. **Restent les tâches 3 et 4** (migrations SDK `google-genai` et `mistralai` 3.9) : elles exigent des `pip install`, donc une autorisation explicite (bande passante). La troncature des longs chapitres (tâche 8) reste le chantier séparé décrit en `04` §8.
 
 ### Effort
 

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from .. import models
 from ..ai_services.factory import create_adapter
+from ..ai_services.base import GenerationRequest
 from ..config import settings
 from ..crud_api_keys import get_decrypted_api_key
 from ..utils.text_extractor import extract_text_from_html
@@ -75,7 +76,7 @@ La sortie doit être un unique paragraphe de texte brut.
 """
 
     try:
-        response_obj = await ai_service.generate(prompt)
+        response_obj = await ai_service.generate(GenerationRequest(prompt=prompt))
         generated_summary = (
             response_obj.text if hasattr(response_obj, "text") else str(response_obj)
         )
