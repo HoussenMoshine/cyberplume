@@ -18,10 +18,11 @@
           @click.stop
           class="mr-2 flex-grow-0"
         ></v-checkbox-btn>
-        <IconFolder size="24" class="mr-2" />
+        <span class="folder-badge mr-2"><IconFolder size="21" /></span>
       </template>
 
       <v-list-item-title class="text-subtitle-1 font-weight-bold">{{ project.title }}</v-list-item-title>
+      <v-list-item-subtitle v-if="project.description" class="project-description">{{ project.description }}</v-list-item-subtitle>
 
       <template v-slot:append>
         <v-menu location="bottom end">
@@ -40,19 +41,21 @@
             </v-btn>
           </template>
           <v-list density="compact">
-            <v-list-item @click="$emit('open-edit', project)" title="Renommer">
+            <v-list-item @click="$emit('open-edit', project)" title="Renommer le projet">
               <template v-slot:prepend>
-                <img :src="EditerIconURL" alt="Renommer" width="20" height="20" class="mr-3" />
+                <IconPencil size="20" class="mr-3" />
               </template>
+              <v-list-item-title>Renommer</v-list-item-title>
             </v-list-item>
-            <v-list-item @click="$emit('open-analysis', project.id)" title="Analyser Cohérence">
+            <v-list-item @click="$emit('open-analysis', project.id)" title="Analyser la cohérence du projet">
                <template v-slot:prepend>
                  <IconScan size="20" class="mr-3"/>
                </template>
+              <v-list-item-title>Analyser la cohérence</v-list-item-title>
             </v-list-item>
 
             <v-divider class="my-1"></v-divider>
-            <v-list-subheader>Exporter Projet</v-list-subheader>
+            <v-list-subheader>Exporter le projet</v-list-subheader>
             <v-list-item
               @click="$emit('handle-export', { projectId: project.id, format: 'docx' })"
               :disabled="!!exportingProjectId"
@@ -107,10 +110,11 @@
              </v-list-item>
 
             <v-divider class="my-1"></v-divider>
-            <v-list-item @click="$emit('open-delete', project, 'project')" title="Supprimer" class="text-error">
+            <v-list-item @click="$emit('open-delete', project, 'project')" title="Supprimer le projet" class="text-error">
                <template v-slot:prepend>
-                 <img :src="PoubelleIconURL" alt="Supprimer" width="20" height="20" class="mr-3" />
+                 <IconTrash size="20" class="mr-3" />
                </template>
+              <v-list-item-title>Supprimer</v-list-item-title>
             </v-list-item>
           </v-list>
         </v-menu>
@@ -125,16 +129,14 @@
 <script setup>
 import { defineProps, defineEmits, onMounted } from 'vue'; // Ajout de onMounted
 import {
-  VCard, VListItem, VListItemTitle, VListSubheader,
+  VCard, VListItem, VListItemTitle, VListItemSubtitle, VListSubheader,
   VBtn, VMenu, VDivider, VCheckboxBtn, VProgressCircular, VList
 } from 'vuetify/components';
 
 import {
-  IconFolder, IconDotsVertical, IconSquarePlus, IconScan, 
-  IconFileText, IconFileTypePdf, IconBook 
+  IconFolder, IconDotsVertical, IconScan, IconPencil, IconTrash,
+  IconFileText, IconFileTypePdf, IconBook
 } from '@tabler/icons-vue';
-import EditerIconURL from '@/assets/editer.svg'; 
-import PoubelleIconURL from '@/assets/poubelle.svg';
 
 const props = defineProps({
   project: {
@@ -176,27 +178,37 @@ onMounted(() => {
 
 <style scoped>
 .project-card {
-  border-radius: 8px;
+  border-radius: 12px;
   overflow: hidden;
+  border-color: rgba(var(--v-theme-on-surface), 0.12);
+  background-color: rgb(var(--v-theme-surface));
 }
 
 .project-header {
-  border-bottom: 1px solid #E0E0E0; /* Updated border color */
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.09);
+  cursor: pointer;
 }
 
-.list-item-hover-actions .action-menu-btn {
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.2s ease-in-out;
+.folder-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background-color: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary-darken-1, var(--v-theme-primary)));
+  flex-shrink: 0;
 }
 
-.list-item-hover-actions:hover .action-menu-btn {
-    visibility: visible;
-    opacity: 1;
+.project-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  margin-top: 2px;
 }
 
-.v-menu__content .action-menu-btn {
-    visibility: visible !important;
-    opacity: 1 !important;
-}
+/* Le bouton de menu reste perceptible (voir app.css : .action-menu-btn). */
 </style>

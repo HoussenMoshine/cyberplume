@@ -1,17 +1,10 @@
 import { ref, reactive } from 'vue';
 import { aiApi } from '@/api/ai.js';
-import { config } from '@/config.js';
 import { handleApiError } from '@/utils/errorHandler.js';
 import { logger } from '@/utils/logger.js';
+import { useProviders } from '@/composables/useProviders.js';
 
 // Données statiques (peuvent rester ici ou être importées si définies ailleurs)
-const providerInfo = {
-  gemini: { title: 'Google Gemini', description: 'Modèle avancé de Google' },
-  mistral: { title: 'Mistral AI', description: 'Modèles open-source performants' },
-  openrouter: { title: 'OpenRouter', description: 'Accès unifié à plusieurs modèles' },
-};
-
-// MODIFIÉ: Ajout des nouveaux styles et EXPORTATION directe
 export const writingStyles = [
   { text: 'Normal', value: 'normal' }, { text: 'Formel', value: 'formel' },
   { text: 'Créatif', value: 'creatif' }, { text: 'Technique', value: 'technique' },
@@ -23,7 +16,19 @@ export const writingStyles = [
 
 
 export function useAIModels(showSnackbar) {
-  const providers = ref(Object.entries(providerInfo).map(([value, info]) => ({ ...info, value })));
+  // Catalogue dynamique (natifs + fournisseurs personnalisés) partagé.
+  const {
+    providers,
+    providerInfo,
+    fetchProviders,
+    providerTitle,
+    defaultModelFor,
+    firstConfiguredProvider,
+  } = useProviders();
+  // Charge le catalogue sans attendre : les sélecteurs se mettent à jour
+  // dès qu'il arrive, le repli natif couvre l'intervalle.
+  fetchProviders();
+
   const availableModels = reactive({}); // { provider: [models] }
   const loadingModels = ref(false);
   const errorLoadingModels = ref(false);
@@ -47,7 +52,7 @@ export function useAIModels(showSnackbar) {
           try {
             const baseModel = typeof model === 'string' ? { id: model, name: model } : { ...model };
             const name = baseModel.name?.toString() || baseModel.id?.toString() || '';
-            const formattedName = (provider === 'openrouter' && name.includes('/')) ? name : name.replace(/^models\//, '');
+            const formattedName = name.replace(/^models\//, '');
             const normalized = {
               id: baseModel.id?.toString() || '',
               name: name,
@@ -64,7 +69,7 @@ export function useAIModels(showSnackbar) {
         throw new Error('Réponse API invalide.');
       }
     } catch (error) {
-      if (showSnackbar) showSnackbar(handleApiError(error, `chargement des modèles pour ${providerInfo[provider]?.title || provider}`), 'error', 6000);
+      if (showSnackbar) showSnackbar(handleApiError(error, `chargement des modèles pour ${providerTitle(provider)}`), 'error', 6000);
       availableModels[provider] = []; // Vide en cas d'erreur
       errorLoadingModels.value = true; // Indique une erreur globale de chargement
       return false; // Échec
@@ -75,24 +80,24 @@ export function useAIModels(showSnackbar) {
 
   const selectDefaultModel = (provider) => {
     const models = availableModels[provider] || [];
-    const defaultModelIdShort = config.providers[provider]?.defaultModel;
+    const defaultModelIdShort = defaultModelFor(provider);
     const foundDefault = defaultModelIdShort ? models.find(m => m.id === defaultModelIdShort || m.id.endsWith('/' + defaultModelIdShort)) : null;
     return foundDefault ? foundDefault.id : (models.length > 0 ? models[0].id : null);
   };
 
   return {
-    // Données statiques exportées pour être utilisées par les composants
+    // Catalogue dynamique (natifs + personnalisés) et repli statique inclus.
     providerInfo,
-    // writingStyles, // Ne plus retourner ici
-    providers, // La liste formatée pour les selects
-
     // État réactif
+    providers, // La liste formatée pour les selects
     availableModels,
     loadingModels,
     errorLoadingModels,
 
     // Méthodes
     fetchModels,
+    fetchProviders,
+    firstConfiguredProvider,
     selectDefaultModel,
   };
 }

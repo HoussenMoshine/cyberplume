@@ -29,3 +29,25 @@ defineProps({
 
 defineEmits(['reformulate', 'shorten', 'expand']);
 </script>
+
+<style scoped>
+/* Pilule encre : fond toujours contrasté, texte toujours clair par-dessus
+   (avant : boutons en couleur « on-surface » sombre sur fond noir = illisibles). */
+.bubble-menu-style {
+  background-color: rgb(var(--v-theme-on-surface));
+  border-radius: 999px;
+  padding: 3px 6px;
+  display: flex;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+.bubble-menu-style .v-btn {
+  color: rgb(var(--v-theme-surface));
+  font-weight: 600;
+}
+.bubble-menu-style .v-btn:hover {
+  background-color: rgba(var(--v-theme-surface), 0.16);
+}
+.bubble-menu-style .v-btn--disabled {
+  color: rgba(var(--v-theme-surface), 0.55);
+}
+</style>

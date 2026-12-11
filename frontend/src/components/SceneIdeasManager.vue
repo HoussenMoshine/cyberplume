@@ -1,29 +1,34 @@
 <template>
-  <v-container fluid class="scene-ideas-manager">
+  <v-container class="scene-ideas-manager">
     <v-row>
       <v-col cols="12">
-        <h1 class="text-h4 mb-4">Assistance à la Création de Scènes</h1>
-        <p class="mb-6">
-          Utilisez les outils ci-dessous pour générer des idées, développer des concepts et surmonter le blocage de l'écrivain lors de la création de vos scènes.
+        <h1 class="text-h4 font-weight-bold mb-3">Idées de scènes</h1>
+        <p class="text-body-1 text-medium-emphasis scene-intro mb-6">
+          Une panne d'inspiration ? Décrivez votre projet ou la scène cherchée,
+          et laissez l'assistant proposer des pistes à explorer dans l'éditeur.
         </p>
       </v-col>
     </v-row>
 
     <v-row>
-      <v-col cols="12" md="6">
-        <v-card class="pa-4" elevation="2">
-          <v-card-title>
-            <IconBulb class="mr-2" /> Générer des Idées de Scènes
-          </v-card-title>
-          <v-card-text>
-            Vous manquez d'inspiration ? Décrivez brièvement votre projet ou le type de scène que vous recherchez, et laissez l'IA vous proposer des pistes créatives.
-          </v-card-text>
-          <v-card-actions>
-            <v-btn color="secondary" @click="openGenerateSceneIdeasDialog" block>
-              <IconSparkles class="mr-2" />
-              Lancer la Génération d'Idées
-            </v-btn>
-          </v-card-actions>
+      <v-col cols="12" md="8" lg="6">
+        <v-card class="scene-card pa-5 pa-sm-6" elevation="1">
+          <div class="d-flex align-center mb-3">
+            <v-avatar color="accent" variant="tonal" size="52" class="mr-3">
+              <IconBulb size="26" />
+            </v-avatar>
+            <h2 class="text-h6 font-weight-bold">Écrire une scène complète</h2>
+          </div>
+          <p class="text-body-2 text-medium-emphasis mb-5">
+            Genre, thème, ambiance, personnages impliqués… Quelques repères
+            suffisent : l'assistant écrit une scène rédigée en plusieurs
+            paragraphes — narration et dialogues — prête à copier dans votre
+            chapitre. Une génération longue peut être arrêtée à tout moment.
+          </p>
+          <v-btn color="primary" variant="flat" size="large" @click="openGenerateSceneIdeasDialog" block>
+            <IconSparkles size="20" class="mr-2" />
+            Écrire une scène
+          </v-btn>
         </v-card>
       </v-col>
       <!-- D'autres outils d'assistance pour les scènes pourraient être ajoutés ici à l'avenir -->
@@ -40,7 +45,7 @@
 <script setup>
 import { logger } from '@/utils/logger.js';
 import { ref } from 'vue';
-import { VContainer, VRow, VCol, VCard, VCardTitle, VCardText, VCardActions, VBtn } from 'vuetify/components';
+import { VContainer, VRow, VCol, VCard, VBtn, VAvatar } from 'vuetify/components';
 import { IconBulb, IconSparkles } from '@tabler/icons-vue';
 import GenerateSceneIdeasDialog from './dialogs/GenerateSceneIdeasDialog.vue'; // Importer la dialogue
 
@@ -69,11 +74,19 @@ const handleIdeasGenerated = (ideas) => {
   padding: 24px;
   height: 100%;
   overflow-y: auto;
+  max-width: 1120px;
 }
-.v-card {
-  transition: box-shadow 0.3s ease-in-out;
+.scene-intro {
+  max-width: 65ch;
+  line-height: 1.65;
 }
-.v-card:hover {
-  box-shadow: 0 4px 15px rgba(0,0,0,0.1) !important;
+.scene-card {
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 16px;
+  background-color: rgb(var(--v-theme-surface));
+  transition: box-shadow 0.25s ease-in-out;
+}
+.scene-card:hover {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12) !important;
 }
 </style>

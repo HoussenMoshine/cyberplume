@@ -35,5 +35,7 @@ class AIAdapter(ABC):
 
     @staticmethod
     def get_providers() -> list[str]:
-        """Retourne la liste des providers disponibles."""
+        """Fournisseurs natifs. Les fournisseurs personnalisés
+        (OpenAI-compatibles, en base) s'y ajoutent via
+        ``backend.provider_resolver.list_provider_catalog``."""
         return ["mistral", "gemini", "openrouter"]

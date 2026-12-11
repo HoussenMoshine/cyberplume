@@ -1,5 +1,5 @@
 <template>
-  <v-navigation-drawer app permanent width="380">
+  <v-navigation-drawer app permanent width="380" class="project-drawer" color="surface">
     <ProjectToolbar
       :selectedProjectIds="selectedProjectIds"
       :selectedChapterIds="selectedChapterIds"
@@ -9,9 +9,9 @@
 
     <v-divider></v-divider>
 
-    <v-container fluid class="pa-2">
+    <v-container fluid class="pa-3 project-drawer-body">
       <v-progress-linear v-if="loadingProjects" indeterminate color="primary" class="mb-2"></v-progress-linear>
-      <v-alert v-if="errorProjects" type="error" density="compact" variant="tonal" class="mb-2">
+      <v-alert v-if="errorProjects" type="error" density="comfortable" variant="tonal" class="mb-2">
         {{ errorProjects }}
       </v-alert>
 
@@ -58,9 +58,15 @@
         </ProjectItem>
       </div>
 
-      <v-list-item v-if="!loadingProjects && projects.length === 0">
-        <v-list-item-title class="text-center text-disabled font-italic mt-4">Aucun projet trouvé.</v-list-item-title>
-      </v-list-item>
+      <div v-if="!loadingProjects && projects.length === 0" class="empty-projects text-center px-4 py-10">
+        <v-avatar color="surface-variant" size="64" class="mb-4">
+          <IconFolderOpen size="30" class="empty-projects-icon" />
+        </v-avatar>
+        <p class="text-subtitle-1 font-weight-bold mb-1">Aucun projet pour le moment</p>
+        <p class="text-body-2 text-medium-emphasis mb-0">
+          Créez votre premier projet pour commencer à écrire un chapitre.
+        </p>
+      </div>
     </v-container>
 
     <!-- Dialogues de Projet -->
@@ -131,6 +137,8 @@ import ChapterAnalysisDialog from './dialogs/ChapterAnalysisDialog.vue';
 import ProjectToolbar from './ProjectToolbar.vue';
 import ProjectItem from './ProjectItem.vue';
 import ChapterList from './ChapterList.vue';
+
+import { IconFolderOpen } from '@tabler/icons-vue';
 
 import { useProjects } from '@/composables/useProjects.js';
 import { useChapters } from '@/composables/useChapters.js';
@@ -410,13 +418,19 @@ function getProjectNameById(projectId) {
 </script>
 
 <style scoped>
+.project-drawer {
+  border-right: 1px solid rgba(var(--v-theme-on-surface), 0.1) !important;
+}
 .v-navigation-drawer {
   display: flex;
   flex-direction: column;
   height: 100vh;
 }
-.v-container {
+.project-drawer-body {
   flex-grow: 1;
   overflow-y: auto;
+}
+.empty-projects-icon {
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 </style>

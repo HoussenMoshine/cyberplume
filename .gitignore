@@ -112,3 +112,13 @@ coverage.xml
 *.swo
 # Base SQLite jetable créée par la suite de tests
 /test_temp.db
+
+# --- Documentation interne et suivi de travail (local uniquement) ---
+# Jamais publiés : mémoire de session, plans, évaluations, captures.
+# Seuls le guide contributeur et les assets (logo) sous docs/ sont versionnés.
+/banque-memoire/
+/HANDOFF.md
+/evaluation/
+/docs/*.md
+!/docs/ajout-fournisseur-ia.md
+/docs/captures-refonte/

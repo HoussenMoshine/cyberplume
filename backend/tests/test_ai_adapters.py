@@ -39,6 +39,33 @@ def test_gemini_generate_success_mocked():
     assert result == "Bonjour mocké"
 
 
+def test_gemini_thinking_budget_forwarded_when_set():
+    adapter = GeminiAdapter("cle-factice")
+    adapter.client.aio.models.generate_content = AsyncMock(
+        return_value=_gemini_text_response("Suite")
+    )
+    result = asyncio.run(
+        adapter.generate(
+            GenerationRequest(prompt="Suite.", max_tokens=2500, thinking_budget=1024)
+        )
+    )
+    assert result == "Suite"
+    config = adapter.client.aio.models.generate_content.call_args.kwargs["config"]
+    assert config.max_output_tokens == 2500
+    assert config.thinking_config is not None
+    assert config.thinking_config.thinking_budget == 1024
+
+
+def test_gemini_no_thinking_config_by_default():
+    adapter = GeminiAdapter("cle-factice")
+    adapter.client.aio.models.generate_content = AsyncMock(
+        return_value=_gemini_text_response("Suite")
+    )
+    asyncio.run(adapter.generate(GenerationRequest(prompt="Suite.")))
+    config = adapter.client.aio.models.generate_content.call_args.kwargs["config"]
+    assert config.thinking_config is None
+
+
 def test_gemini_client_error_mapped_to_401():
     adapter = GeminiAdapter("cle-factice")
     adapter.client.aio.models.generate_content = AsyncMock(

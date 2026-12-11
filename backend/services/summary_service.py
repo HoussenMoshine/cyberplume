@@ -5,10 +5,9 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from .. import models
-from ..ai_services.factory import create_adapter
 from ..ai_services.base import GenerationRequest
 from ..config import settings
-from ..crud_api_keys import get_decrypted_api_key
+from ..provider_resolver import create_resolved_adapter
 from ..utils.text_extractor import extract_text_from_html
 
 logger = logging.getLogger(__name__)
@@ -31,13 +30,9 @@ async def generate_and_save_summary(
     provider_name = provider
     model_name = model
     try:
-        api_key = get_decrypted_api_key(db, provider_name, settings_fallback=settings)
-        if not api_key:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"API key for provider '{provider_name}' not configured in DB or .env.",
-            )
-        ai_service = create_adapter(provider_name, api_key=api_key, model=model_name)
+        ai_service, _resolved = create_resolved_adapter(
+            db, provider_name, model=model_name, settings_fallback=settings
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

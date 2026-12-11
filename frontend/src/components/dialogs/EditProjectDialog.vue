@@ -25,7 +25,7 @@
       <v-card-actions class="pa-4">
         <v-spacer></v-spacer>
         <v-btn
-          color="grey-darken-1"
+          
           variant="text"
           @click="handleClose"
           :disabled="loading"

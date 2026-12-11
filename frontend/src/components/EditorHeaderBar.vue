@@ -1,13 +1,30 @@
 <template>
-  <div class="mb-2 d-flex align-center" v-if="!isDistractionFree">
-    <v-chip v-if="chapterId" color="blue" label size="small">
-      Chapitre Actif
+  <div class="editor-header mb-3 d-flex align-center" v-if="!isDistractionFree">
+    <v-chip
+      v-if="chapterId && hasUnsavedChanges"
+      color="warning"
+      variant="tonal"
+      size="small"
+      class="status-chip"
+    >
+      <span class="status-dot status-dot--warning"></span>
+      Modifications non enregistrées
     </v-chip>
-    <v-chip v-else color="grey" label size="small">
-      Aucun contenu sélectionné
+    <v-chip
+      v-else-if="chapterId"
+      color="success"
+      variant="tonal"
+      size="small"
+      class="status-chip"
+    >
+      <span class="status-dot status-dot--success"></span>
+      Enregistré
+    </v-chip>
+    <v-chip v-else color="default" variant="tonal" size="small" class="status-chip">
+      Aucun chapitre sélectionné
     </v-chip>
 
-    <span v-if="title" class="ml-2 font-weight-bold text-subtitle-1">{{ title }}</span>
+    <span v-if="title" class="chapter-title ml-3 text-subtitle-1 font-weight-bold" :title="title">{{ title }}</span>
     <v-spacer></v-spacer>
 
     <v-tooltip location="bottom">
@@ -15,41 +32,42 @@
         <v-btn
           icon
           variant="tonal"
-          :color="isDistractionFree ? 'grey' : 'secondary'"
+          color="secondary"
           @click="$emit('toggle-distraction-free')"
           v-bind="tooltipProps"
           size="small"
           class="mr-2"
+          aria-label="Mode sans distraction"
         >
-          <component :is="isDistractionFree ? IconMinimize : IconMaximize" size="20" />
+          <component :is="IconMaximize" size="20" />
         </v-btn>
       </template>
-      <span>{{ isDistractionFree ? 'Quitter le mode sans distraction' : 'Mode sans distraction' }}</span>
+      <span>Mode sans distraction</span>
     </v-tooltip>
 
     <v-tooltip location="bottom">
       <template v-slot:activator="{ props: tooltipProps }">
         <v-btn
-          icon
-          variant="tonal"
+          :variant="hasUnsavedChanges ? 'flat' : 'tonal'"
           color="primary"
           @click="$emit('save')"
           :disabled="isSaving || !chapterId"
           :loading="isSaving"
           v-bind="tooltipProps"
           size="small"
+          class="save-btn"
         >
-          <img :src="EnregistrerIconURL" alt="Enregistrer" width="20" height="20" />
+          <IconDeviceFloppy size="18" class="mr-1" />
+          Enregistrer
         </v-btn>
       </template>
-      <span>Enregistrer ({{ hasUnsavedChanges ? 'Modifications non enregistrées' : 'À jour' }})</span>
+      <span>Enregistrer le chapitre (Ctrl+S)</span>
     </v-tooltip>
   </div>
 </template>
 
 <script setup>
-import { IconMaximize, IconMinimize } from '@tabler/icons-vue';
-import EnregistrerIconURL from '@/assets/enregistrer.svg';
+import { IconMaximize, IconDeviceFloppy } from '@tabler/icons-vue';
 
 defineProps({
   chapterId: { type: [Number, String, null], default: null },
@@ -61,3 +79,32 @@ defineProps({
 
 defineEmits(['toggle-distraction-free', 'save']);
 </script>
+
+<style scoped>
+.chapter-title {
+  font-family: 'Merriweather', Georgia, serif;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status-chip {
+  flex-shrink: 0;
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+  flex-shrink: 0;
+}
+.status-dot--success {
+  background-color: rgb(var(--v-theme-success));
+}
+.status-dot--warning {
+  background-color: rgb(var(--v-theme-warning));
+}
+.save-btn {
+  flex-shrink: 0;
+}
+</style>

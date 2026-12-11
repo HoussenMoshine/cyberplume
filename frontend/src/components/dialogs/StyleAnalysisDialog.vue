@@ -25,7 +25,8 @@
           <v-alert
             v-if="generationError"
             type="error"
-            dense
+            density="comfortable"
+            variant="tonal"
             class="mt-4"
           >
             {{ generationError }}
@@ -53,7 +54,7 @@
       </v-card-text>
       <v-card-actions>
         <v-spacer></v-spacer>
-        <v-btn color="blue-darken-1" variant="text" @click="closeDialog" :disabled="isAnalyzing">
+        <v-btn variant="text" @click="closeDialog" :disabled="isAnalyzing">
           Fermer
         </v-btn>
         <v-btn

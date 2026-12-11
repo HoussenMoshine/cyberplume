@@ -1,15 +1,13 @@
 <template>
-  <v-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)" persistent max-width="800px">
+  <v-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)" persistent max-width="800px" scrollable>
     <v-card>
-      <div :style="dialogBackgroundImageStyle"></div>
-      <div class="dialog-content-overlay">
         <v-card-title>
-          <span class="text-h5"><IconBulb class="mr-2" />Générer des Idées de Scènes</span>
+          <span class="text-h5"><IconBulb class="mr-2" />Écrire une scène</span>
         </v-card-title>
         <v-card-text>
           <v-container>
             <v-progress-linear v-if="loadingModels" indeterminate color="secondary" class="mb-2"></v-progress-linear>
-            <v-alert v-if="errorLoadingModels" type="error" density="compact" class="mb-2">
+            <v-alert v-if="errorLoadingModels" type="error"  class="mb-2">
               Impossible de charger les modèles pour {{ providerInfo[selectedProvider]?.title || selectedProvider }}.
             </v-alert>
 
@@ -23,7 +21,7 @@
                   item-title="title"
                   item-value="value"
                   :disabled="loadingModels || isGenerating"
-                  density="compact"
+                  
                   hide-details
                   @update:model-value="handleProviderChange"
                 ></v-select>
@@ -33,7 +31,7 @@
                   v-if="availableModels[selectedProvider]?.length > 5"
                   v-model="modelSearch"
                   label="Rechercher modèle..."
-                  density="compact"
+                  
                   variant="outlined"
                   clearable
                   hide-details
@@ -47,7 +45,7 @@
                   item-value="id"
                   :disabled="loadingModels || isGenerating || !selectedProvider || availableModels[selectedProvider]?.length === 0"
                   :no-data-text="loadingModels ? 'Chargement...' : 'Aucun modèle disponible'"
-                  density="compact"
+                  
                   hide-details
                 ></v-select>
               </v-col>
@@ -59,7 +57,7 @@
                   item-title="text"
                   item-value="value"
                   :disabled="loadingModels || isGenerating"
-                  density="compact"
+                  
                   hide-details
                 ></v-select>
               </v-col>
@@ -78,7 +76,7 @@
                   auto-grow
                   clearable
                   :disabled="isGenerating"
-                  density="compact"
+                  
                 ></v-textarea>
               </v-col>
                <!-- Nouveaux champs pour genre, thème principal, température -->
@@ -87,7 +85,7 @@
                   v-model="generationParams.genre"
                   label="Genre de l'histoire"
                   placeholder="Ex: Science-Fiction, Romance"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                 ></v-text-field>
@@ -97,7 +95,7 @@
                   v-model="generationParams.mainTheme"
                   label="Thème principal"
                   placeholder="Ex: La rédemption, La lutte contre l'oppression"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                 ></v-text-field>
@@ -110,7 +108,7 @@
                   :max="1"
                   :step="0.1"
                   thumb-label
-                  density="compact"
+                  
                   :disabled="isGenerating"
                   class="mt-2"
                 ></v-slider>
@@ -120,7 +118,7 @@
                   v-model="generationParams.sceneType"
                   :items="['Action', 'Dialogue', 'Introspection', 'Description', 'Exposition', 'Mystère', 'Conflit', 'Résolution', 'Transition', 'Autre']"
                   label="Type de scène (optionnel)"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                 ></v-select>
@@ -130,7 +128,7 @@
                   v-model="generationParams.involvedCharacters"
                   label="Personnages principaux impliqués (optionnel)"
                   placeholder="Ex: Arthur, Merlin"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                 ></v-text-field>
@@ -140,7 +138,7 @@
                   v-model="generationParams.mood"
                   label="Ambiance / Émotion dominante (optionnel)"
                   placeholder="Ex: Sombre, Joyeuse, Tendue"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                 ></v-text-field>
@@ -148,11 +146,13 @@
                <v-col cols="12" sm="6">
                 <v-text-field
                   v-model.number="generationParams.numberOfIdeas"
-                  label="Nombre d'idées à générer"
+                  label="Nombre de scènes à écrire"
                   type="number"
                   :min="1"
-                  :max="10" 
-                  density="compact"
+                  :max="3"
+                  hint="Chaque scène fait plusieurs paragraphes : 1 à 3 scènes par génération."
+                  persistent-hint
+                  
                   :disabled="isGenerating"
                 ></v-text-field>
               </v-col>
@@ -165,21 +165,25 @@
                   auto-grow
                   clearable
                   :disabled="isGenerating"
-                  density="compact"
+                  
                 ></v-textarea>
               </v-col>
             </v-row>
 
             <!-- Zone pour afficher le résultat -->
-            <v-col cols="12" v-if="generatedIdeas.length > 0 || generationError || isGenerating" class="mt-4">
+            <v-col cols="12" v-if="generatedIdeas.length > 0 || generationError || isGenerating" class="mt-4 scene-result-zone">
               <v-divider class="my-3"></v-divider>
-              <v-progress-linear v-if="isGenerating" indeterminate color="primary" class="mb-3"></v-progress-linear>
-              <v-alert v-if="generationError && !isGenerating" type="error" density="compact" class="mb-3">
+              <v-progress-linear v-if="isGenerating" indeterminate color="primary" class="mb-2"></v-progress-linear>
+              <p v-if="isGenerating" class="text-body-2 text-medium-emphasis mb-3">
+                Écriture en cours… Une scène complète peut prendre plusieurs dizaines de secondes.
+                Vous pouvez l'arrêter à tout moment avec le bouton ci-dessous.
+              </p>
+              <v-alert v-if="generationError && !isGenerating" type="error"  class="mb-3">
                 {{ generationError }}
               </v-alert>
               <div v-if="generatedIdeas.length > 0 && !isGenerating">
-                <h3 class="text-subtitle-1 mb-3">Idées Générées :</h3>
-                <v-list density="compact">
+                <h3 class="text-subtitle-1 mb-3">Scènes générées :</h3>
+                <v-list >
                   <v-list-item
                     v-for="(idea, index) in generatedIdeas"
                     :key="index"
@@ -187,11 +191,11 @@
                     elevation="1"
                     border
                   >
-                    <v-list-item-title class="font-weight-bold mb-1">Idée #{{ index + 1 }}</v-list-item-title>
+                    <v-list-item-title class="font-weight-bold mb-1">Scène #{{ index + 1 }}</v-list-item-title>
                     <div class="idea-content">{{ idea }}</div>
-                     <!-- Actions par idée, ex: copier -->
+                     <!-- Actions par scène, ex: copier -->
                     <template v-slot:append>
-                      <v-btn icon variant="text" density="compact" title="Copier l'idée" @click="copyIdeaText(idea)">
+                      <v-btn icon variant="text"  title="Copier la scène" aria-label="Copier la scène" @click="copyIdeaText(idea)">
                         <IconCopy size="18" />
                       </v-btn>
                     </template>
@@ -203,25 +207,34 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn color="grey darken-1" text @click="closeDialog" :disabled="isGenerating">
+          <v-btn variant="text" @click="closeDialog" :disabled="isGenerating">
             Fermer
           </v-btn>
           <v-btn
-            color="primary"
-            @click="submitGeneration"
-            :loading="isGenerating"
-            :disabled="isGenerating || loadingModels || !selectedProvider || !selectedModel || !generationParams.projectContext"
+            v-if="isGenerating"
+            color="error"
+            variant="flat"
+            @click="cancelGeneration"
           >
-            <IconSparkles class="mr-2" />Générer les Idées
+            <v-icon start>mdi-stop-circle-outline</v-icon>
+            Arrêter la génération
+          </v-btn>
+          <v-btn
+            v-else
+            color="primary"
+            variant="flat"
+            @click="submitGeneration"
+            :disabled="loadingModels || !selectedProvider || !selectedModel || !generationParams.projectContext"
+          >
+            <IconSparkles class="mr-2" />Écrire la scène
           </v-btn>
         </v-card-actions>
-      </div>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup>
-import { ref, reactive, watch, computed } from 'vue';
+import { ref, reactive, watch, computed, nextTick } from 'vue';
 import { config } from '@/config.js';
 import { aiApi } from '@/api/ai.js';
 import { handleApiError } from '@/utils/errorHandler.js';
@@ -231,8 +244,8 @@ import {
   VList, VListItem, VListItemTitle, VListItemSubtitle, VSlider
 } from 'vuetify/components';
 import { IconBulb, IconSparkles, IconCopy } from '@tabler/icons-vue';
-import SceneIdeaBackgroundURL from '@/assets/scene2.svg'; // Placeholder, à remplacer par une image pertinente
 import { useSceneIdeas } from '@/composables/useSceneIdeas';
+import { useProviders } from '@/composables/useProviders.js';
 
 // Props & Emits
 const props = defineProps({
@@ -240,12 +253,15 @@ const props = defineProps({
 });
 const emit = defineEmits(['update:modelValue', 'ideas-generated']);
 
-// --- State pour la gestion des modèles IA (inspiré de CharacterManager) ---
-const providerInfo = {
-  gemini: { title: 'Google Gemini', description: 'Modèle avancé de Google' },
-  mistral: { title: 'Mistral AI', description: 'Modèles open-source performants' },
-  openrouter: { title: 'OpenRouter', description: 'Accès unifié à plusieurs modèles' },
-};
+// --- State pour la gestion des modèles IA (catalogue dynamique partagé) ---
+const {
+  providers,
+  providerInfo,
+  fetchProviders,
+  providerTitle,
+  defaultModelFor,
+  firstConfiguredProvider,
+} = useProviders();
 const writingStyles = [
   { text: 'Normal', value: 'normal' },
   { text: 'Adulte', value: 'adulte' },
@@ -259,7 +275,6 @@ const writingStyles = [
   { text: 'Épique', value: 'epique' },
 ];
 
-const providers = ref(Object.entries(providerInfo).map(([value, info]) => ({ ...info, value })));
 const availableModels = reactive({});
 const loadingModels = ref(false);
 const errorLoadingModels = ref(false);
@@ -269,11 +284,12 @@ const selectedStyle = ref('normal');
 const modelSearch = ref('');
 
 // --- State pour la génération d'idées (via composable) ---
-const { 
+const {
   isLoading: isGenerating, // Renommer isLoading en isGenerating pour ce contexte
-  generatedIdeas, 
-  error: generationError, 
+  generatedIdeas,
+  error: generationError,
   generateIdeas,
+  cancelGeneration,
   copyToClipboard: copyIdeaText // Renommer pour éviter conflit si une fonction locale copyToClipboard existait
 } = useSceneIdeas();
 
@@ -290,19 +306,6 @@ const generationParams = reactive({
   mainTheme: '',
   temperature: 0.7,
 });
-
-const dialogBackgroundImageStyle = computed(() => ({
-  backgroundImage: `url(${SceneIdeaBackgroundURL})`,
-  backgroundSize: 'cover',
-  backgroundPosition: 'center center',
-  opacity: 0.1, // Ajustez pour la visibilité souhaitée
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  zIndex: 0,
-}));
 
 const filteredModels = computed(() => {
   const models = availableModels[selectedProvider.value] || [];
@@ -333,7 +336,7 @@ const fetchModels = async (provider) => {
         formattedName: `${m.name} (${m.id.split('/').pop()})` // Pour un affichage plus clair
       }));
       // Sélectionner le modèle par défaut si disponible, sinon le premier de la liste
-      const defaultModelIdShort = config.providers[provider]?.defaultModel;
+      const defaultModelIdShort = defaultModelFor(provider);
       const foundDefault = defaultModelIdShort ? availableModels[provider].find(m => m.id === defaultModelIdShort || m.id.endsWith('/' + defaultModelIdShort)) : null;
       selectedModel.value = foundDefault ? foundDefault.id : (availableModels[provider][0]?.id || null);
 
@@ -344,7 +347,7 @@ const fetchModels = async (provider) => {
     errorLoadingModels.value = true;
     availableModels[provider] = [];
     selectedModel.value = null;
-    console.error(handleApiError(error, `chargement des modèles pour ${providerInfo[provider]?.title || provider}`));
+    console.error(handleApiError(error, `chargement des modèles pour ${providerTitle(provider)}`));
   } finally {
     loadingModels.value = false;
   }
@@ -358,7 +361,7 @@ const handleProviderChange = async (newProvider) => {
     await fetchModels(newProvider);
   } else {
     const models = availableModels[newProvider];
-    const defaultModelIdShort = config.providers[newProvider]?.defaultModel;
+    const defaultModelIdShort = defaultModelFor(newProvider);
     const foundDefault = defaultModelIdShort ? models.find(m => m.id === defaultModelIdShort || m.id.endsWith('/' + defaultModelIdShort)) : null;
     selectedModel.value = foundDefault ? foundDefault.id : (models[0]?.id || null);
   }
@@ -390,15 +393,17 @@ const submitGeneration = async () => {
     number_of_ideas: parseInt(generationParams.numberOfIdeas, 10) || 1,
     story_context: generationParams.projectContext,
     temperature: parseFloat(generationParams.temperature) || 0.7,
-    // Inclure d'autres champs si nécessaire, ex: sceneType, involvedCharacters
-    // scene_type: generationParams.sceneType || null,
-    // involved_characters: generationParams.involvedCharacters ? generationParams.involvedCharacters.split(',').map(s => s.trim()).filter(s => s) : [],
+    scene_type: generationParams.sceneType || null,
+    involved_characters: generationParams.involvedCharacters ? generationParams.involvedCharacters.split(',').map(s => s.trim()).filter(s => s) : [],
   };
 
   await generateIdeas(requestData); // Appel au composable
 
   if (generatedIdeas.value && generatedIdeas.value.length > 0) {
     emit('ideas-generated', generatedIdeas.value);
+    // Le dialogue est défilant : amener le résultat sous les yeux de l'utilisateur.
+    await nextTick();
+    document.querySelector('.scene-result-zone')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   // isGenerating et generationError sont gérés par le composable useSceneIdeas
 };
@@ -408,8 +413,11 @@ const submitGeneration = async () => {
 // Si une logique spécifique était nécessaire ici avant d'appeler copyIdeaText, on pourrait la garder.
 
 // Charger les modèles pour le fournisseur initial lorsque la dialogue devient visible
-watch(() => props.modelValue, (newValue) => {
+watch(() => props.modelValue, async (newValue) => {
   if (newValue) {
+    // Catalogue à jour + premier fournisseur configuré si besoin.
+    await fetchProviders();
+    selectedProvider.value = firstConfiguredProvider(selectedProvider.value);
     // Reset des idées précédentes et erreurs lors de l'ouverture
     // generatedIdeas.value = []; // Déjà géré par le composable generateIdeas
     // generationError.value = null; // Déjà géré par le composable generateIdeas
@@ -418,7 +426,7 @@ watch(() => props.modelValue, (newValue) => {
       fetchModels(selectedProvider.value);
     } else if (!selectedModel.value || !availableModels[selectedProvider.value].some(m => m.id === selectedModel.value)) {
         const models = availableModels[selectedProvider.value];
-        const defaultModelIdShort = config.providers[selectedProvider.value]?.defaultModel;
+        const defaultModelIdShort = defaultModelFor(selectedProvider.value);
         const foundDefault = defaultModelIdShort ? models.find(m => m.id === defaultModelIdShort || m.id.endsWith('/' + defaultModelIdShort)) : null;
         selectedModel.value = foundDefault ? foundDefault.id : (models[0]?.id || null);
     }
@@ -428,18 +436,11 @@ watch(() => props.modelValue, (newValue) => {
 </script>
 
 <style scoped>
-.dialog-content-overlay {
-  position: relative;
-  z-index: 1;
-  background-color: rgba(var(--v-theme-surface), 0.9); /* Légèrement transparent pour laisser voir le fond */
-  padding: 20px;
-  border-radius: inherit; /* Hérite du radius de la v-card */
-}
 .idea-content {
   white-space: pre-wrap;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 1rem;
-  line-height: 1.6;
-  color: rgba(var(--v-theme-on-surface), 0.87);
+  line-height: 1.65;
+  color: rgba(var(--v-theme-on-surface), 0.92);
 }
 </style>

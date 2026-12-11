@@ -1,129 +1,129 @@
 <template>
-  <div class="sticky-action-wrapper">
-    <!-- Utilisation de la couleur surface-variant pour le fond du panneau -->
-    <v-card flat class="action-panel pa-3" color="surface-variant" rounded="lg">
-      <v-card-title class="text-subtitle-1 pa-1 mb-2">Actions IA</v-card-title>
-      <!-- Suppression de la v-divider, le fond coloré suffit -->
+  <div class="action-panel-wrapper">
+    <v-card flat class="action-panel pa-4 pa-sm-5" rounded="xl">
+      <v-card-title class="text-h6 px-0 pt-0 pb-1 action-panel-title">Assistant d'écriture</v-card-title>
+      <p class="text-body-2 text-medium-emphasis mb-4">
+        Les actions lisent le curseur, la sélection ou le chapitre entier,
+        puis proposent un texte à relire avant insertion.
+      </p>
 
-      <!-- Boutons d'action mis à jour -->
-      <v-btn
-        @click="$emit('suggest')"
-        :disabled="loading"
-        :loading="loading && currentAction === 'suggest'"
-        color="secondary"
-        block
-        class="mb-3"
-        size="large"  
-        title="Générer une suggestion basée sur le contexte actuel"
-        variant="elevated" 
-      >
-        <template v-slot:prepend>
-          <IconBulb size="22" class="mr-2"/>
-        </template>
-        Suggérer
-      </v-btn>
       <v-btn
         @click="$emit('continue')"
         :disabled="loading"
         :loading="loading && currentAction === 'continue'"
         color="primary"
+        variant="flat"
         block
-        class="mb-3"
-        size="large" 
+        size="large"
+        class="justify-start mb-4"
         title="Continuer l'écriture à partir du curseur"
-        variant="elevated" 
       >
-         <template v-slot:prepend>
-           <IconPencilPlus size="22" class="mr-2"/>
-         </template>
+        <template v-slot:prepend>
+          <IconPencilPlus size="22" class="mr-2"/>
+        </template>
         Continuer
       </v-btn>
+      <p class="action-hint text-body-2 text-medium-emphasis">Prolonge le texte depuis le curseur, dans le ton du chapitre.</p>
+
       <v-btn
         @click="$emit('dialogue')"
         :disabled="loading"
         :loading="loading && currentAction === 'dialogue'"
-        color="info" 
+        color="secondary"
+        variant="tonal"
         block
-        class="mb-3"
-        size="large" 
+        size="large"
+        class="justify-start mb-4"
         title="Générer un dialogue basé sur la sélection ou le contexte"
-        variant="elevated" 
       >
          <template v-slot:prepend>
            <IconMessages size="22" class="mr-2"/>
          </template>
         Dialogue
       </v-btn>
-      <!-- TODO: Ajouter d'autres boutons d'action ici si nécessaire -->
+      <p class="action-hint text-body-2 text-medium-emphasis">Écrit un échange à partir de la sélection ou du contexte.</p>
 
-      <!-- Bouton Annuler mis à jour -->
+      <v-btn
+        @click="$emit('suggest')"
+        :disabled="loading"
+        :loading="loading && currentAction === 'suggest'"
+        color="accent"
+        variant="tonal"
+        block
+        size="large"
+        class="justify-start"
+        title="Générer une suggestion basée sur le contexte actuel"
+      >
+        <template v-slot:prepend>
+          <IconBulb size="22" class="mr-2"/>
+        </template>
+        Suggérer
+      </v-btn>
+      <p class="action-hint text-body-2 text-medium-emphasis mb-0">Des pistes pour la suite, sans modifier le texte.</p>
+
       <v-btn
         v-if="loading"
         @click="$emit('cancel')"
         color="error"
-        variant="outlined" 
+        variant="outlined"
         block
-        class="mt-4" 
-        size="default" 
+        class="mt-5"
         title="Annuler l'action IA en cours"
       >
          <template v-slot:prepend>
            <IconX size="20" class="mr-2"/>
          </template>
-        Annuler ({{ currentAction || 'Action IA' }})
+        Annuler « {{ actionLabel }} »
       </v-btn>
-
     </v-card>
   </div>
 </template>
 
 <script setup>
-import { defineProps, defineEmits } from 'vue';
-// Import des composants Vuetify utilisés explicitement
+import { defineProps, defineEmits, computed } from 'vue';
 import { VCard, VCardTitle, VBtn } from 'vuetify/components';
-// Import des icônes Tabler nécessaires
 import { IconBulb, IconPencilPlus, IconMessages, IconX } from '@tabler/icons-vue';
 
-// Props pour gérer l'état de chargement global et l'action en cours
 const props = defineProps({
   loading: {
     type: Boolean,
     default: false
   },
-  currentAction: { // Pour savoir quel bouton afficher en chargement et dans Annuler
+  currentAction: {
     type: String,
     default: null
   }
 });
 
-// Définir les événements émis
-const emit = defineEmits(['suggest', 'continue', 'dialogue', 'cancel']);
+defineEmits(['suggest', 'continue', 'dialogue', 'cancel']);
+
+const ACTION_LABELS = {
+  suggest: 'Suggérer',
+  continue: 'Continuer',
+  dialogue: 'Dialogue',
+  reformulate: 'Reformuler',
+  shorten: 'Raccourcir',
+  expand: 'Développer',
+};
+const actionLabel = computed(() => ACTION_LABELS[props.currentAction] || 'Action IA');
 </script>
 
 <style scoped>
-.sticky-action-wrapper {
-  position: fixed;
-  top: 180px;      /* Ajusté : était 100px */
-  right: 70px;     /* Valeur initiale, à ajuster après test */
-  width: 15%;      /* Ajusté : était 23%. */
-  z-index: 10;     /* Valeur initiale, à ajuster si conflits */
-  /* background-color: rgba(255,0,0,0.1); */ /* Décommentez pour visualiser la zone */
+/* Sticky dans le flux (avant : position fixed fragile qui recouvrait l'éditeur). */
+.action-panel-wrapper {
+  position: sticky;
+  top: 84px;
 }
-
 .action-panel {
-  /* Suppression de la bordure et du fond spécifiques, gérés par VCard maintenant */
-  height: 100%; /* Essayer de prendre la hauteur disponible */
-  /* box-shadow: 0 2px 10px rgba(0,0,0,0.2); */ /* Optionnel: ajouter une ombre si le panneau semble flotter bizarrement */
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
 }
-
-/* Suppression du style qui alignait à gauche, pour recentrer */
-/* .v-btn {
-  justify-content: flex-start; 
-  text-transform: none; 
-} */
-
-/* Assurer que le texte des boutons n'est pas en majuscules (déjà géré par les defaults Vuetify) */
-.v-btn {
-  letter-spacing: normal; /* Assurer un espacement normal */
+.action-panel-title {
+  font-family: 'Merriweather', Georgia, serif;
+}
+.action-hint {
+  margin: -8px 2px 16px;
+  line-height: 1.45;
 }
 </style>

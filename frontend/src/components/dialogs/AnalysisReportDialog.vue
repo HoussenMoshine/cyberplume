@@ -6,7 +6,7 @@
         <span v-if="analysisResult" class="text-subtitle-1 ml-2">(Projet {{ analysisResult.project_id }})</span>
       </v-card-title>
       <v-card-text>
-        <v-alert v-if="error" type="error" dense class="mb-3">
+        <v-alert v-if="error" type="error" density="comfortable" variant="tonal" class="mb-3">
           {{ error }}
         </v-alert>
         <div v-if="analysisResult && !loading">
@@ -37,7 +37,7 @@
               </v-list-group>
             </template>
           </v-list>
-          <p v-else class="text-grey">Aucune entité pertinente détectée.</p>
+          <p v-else class="text-body-2 text-medium-emphasis">Aucune entité pertinente détectée.</p>
 
           <v-divider class="my-3" v-if="analysisResult.warnings.length > 0"></v-divider>
           <h3 class="mb-2 text-h6" v-if="analysisResult.warnings.length > 0">Avertissements :</h3>
@@ -51,7 +51,7 @@
       </v-card-text>
       <v-card-actions class="pa-4">
         <v-spacer></v-spacer>
-        <v-btn color="grey darken-1" variant="text" @click="$emit('close')">
+        <v-btn variant="text" @click="$emit('close')">
           Fermer
         </v-btn>
       </v-card-actions>
@@ -106,7 +106,6 @@ const getGroupIcon = (label) => {
 </script>
 
 <style scoped>
-.text-grey { color: grey; }
 .v-list-group .v-list-item { padding-inline-start: calc(16px + var(--v-list-group-header-indent)) !important; }
 .v-list-item .v-chip { margin-right: 8px; }
 h3 { margin-bottom: 0.5rem; } /* Maintenu, mais la classe text-h6 devrait gérer cela */

@@ -5,93 +5,140 @@ import 'vuetify/styles'
 // Vuetify
 import { createVuetify } from 'vuetify'
 
-// Thème personnalisé CyberPlume
+// Thème CyberPlume — refonte design (déc. 2026) : « atelier d'écriture »
+// Papier crème, encre profonde, sarcelle/bleu assombries pour des contrastes
+// texte ≥ 4.5:1 (l'ancien primary #4DB1AB en blanc sur fond clair était illisible).
 const cyberPlumeTheme = {
-  dark: false, // Pour l'instant, nous définissons uniquement le thème clair
+  dark: false,
   colors: {
-    background: '#F8F6F0', // Fond Principal (Blanc cassé/Crème)
-    surface: '#FFFFFF', // Fond des éléments surélevés (cartes, menus) - Gardons blanc pour contraste initial
-    'surface-variant': '#B0D7E5', // Fond Secondaire / Cartes (Bleu ciel clair) - Peut être utilisé pour des surfaces alternatives
-    primary: '#4DB1AB', // Primaire (Bleu-vert moyen)
-    'primary-darken-1': '#3E9A94', // Variation plus foncée si besoin
-    secondary: '#3B79B8', // Secondaire / Accent Fort (Bleu moyen)
-    'secondary-darken-1': '#30669A', // Variation plus foncée si besoin
-    error: '#EF5350', // Rouge doux
-    info: '#3B79B8', // Utilisation du secondaire pour info
-    success: '#66BB6A', // Vert doux
-    warning: '#FFCA28', // Ambre doux
+    background: '#F7F3EA', // papier chaud
+    surface: '#FFFFFF',
+    'surface-variant': '#EAF0EC', // vert-de-gris très pâle (remplace le bleu ciel saturé)
+    primary: '#0E7A73',
+    'primary-darken-1': '#0A5F59',
+    secondary: '#2F5DA3',
+    'secondary-darken-1': '#244A82',
+    accent: '#B45309',
+    error: '#C62828',
+    info: '#2F5DA3',
+    success: '#2F7D4F',
+    warning: '#8A5A00',
 
-    // Couleurs de texte (Vuetify les gère souvent implicitement, mais on peut les forcer si besoin)
-    'on-background': '#333333', // Texte sur fond principal
-    'on-surface': '#333333', // Texte sur surface (cartes, etc.)
-    'on-primary': '#FFFFFF', // Texte sur couleur primaire
-    'on-secondary': '#FFFFFF', // Texte sur couleur secondaire
+    'on-background': '#1E2A27',
+    'on-surface': '#1E2A27',
+    'on-surface-variant': '#3D4F4A',
+    'on-primary': '#FFFFFF',
+    'on-secondary': '#FFFFFF',
+    'on-accent': '#FFFFFF',
     'on-error': '#FFFFFF',
     'on-success': '#FFFFFF',
-    'on-warning': '#333333', // Texte foncé sur avertissement (jaune)
+    'on-warning': '#FFFFFF',
   },
   variables: {
-    // Configuration de la typographie globale via variables CSS
-    'font-family-base': "'Lato', sans-serif", // Police pour le corps de texte
-    'font-family-headings': "'Merriweather', serif", // Police pour les titres
-
-    // Ajustement potentiel des tailles de police de base (optionnel, peut être fait en CSS global aussi)
-    // 'font-size-root': '16px', // Taille de base (rem)
-
-    // Ajustement des arrondis (optionnel, pour cohérence)
-    'border-radius-root': '6px', // Rayon de bordure global pour les composants
+    'font-family-base': "'Lato', sans-serif",
+    'font-family-headings': "'Merriweather', serif",
+    'border-radius-root': '10px',
   }
 }
 
+// Thème sombre assorti : mêmes teintes, relevées pour rester lisibles sur fond nuit.
+const cyberPlumeDarkTheme = {
+  dark: true,
+  colors: {
+    background: '#141816',
+    surface: '#1E2421',
+    'surface-variant': '#2B342F',
+    primary: '#3DB9AC',
+    'primary-darken-1': '#2A9A8E',
+    secondary: '#84AEE3',
+    'secondary-darken-1': '#6B97D2',
+    accent: '#E8A23D',
+    error: '#F2807A',
+    info: '#84AEE3',
+    success: '#63C78A',
+    warning: '#E8B34B',
+
+    'on-background': '#E9EFEB',
+    'on-surface': '#E9EFEB',
+    'on-surface-variant': '#C2CFC8',
+    'on-primary': '#052E2A',
+    'on-secondary': '#0B1E3A',
+    'on-accent': '#2A1A00',
+    'on-error': '#2A0505',
+    'on-success': '#05240F',
+    'on-warning': '#2A1E00',
+  },
+  variables: {
+    'font-family-base': "'Lato', sans-serif",
+    'font-family-headings': "'Merriweather', serif",
+    'border-radius-root': '10px',
+  }
+}
+
+// Restaure le thème choisi (par défaut clair) — bascule dans App.vue.
+let defaultTheme = 'cyberPlumeTheme'
+try {
+  if (localStorage.getItem('cyberplume_theme') === 'dark') defaultTheme = 'cyberPlumeDark'
+} catch { /* localStorage indisponible : thème clair */ }
+
 export default createVuetify({
   theme: {
-    defaultTheme: 'cyberPlumeTheme', // Utiliser notre thème personnalisé
+    defaultTheme,
     themes: {
-      cyberPlumeTheme, // Enregistrer notre thème
+      cyberPlumeTheme,
+      cyberPlumeDark: cyberPlumeDarkTheme,
     },
   },
   // Configuration globale des composants
   defaults: {
     VCard: {
-      elevation: 2, // Ajoute une ombre subtile par défaut
-      rounded: 'lg', // Applique des coins arrondis larges par défaut
-      // color: 'surface-variant' // ANNULÉ: On revient au fond 'surface' (blanc) par défaut pour une meilleure lisibilité
+      elevation: 1,
+      rounded: 'xl',
     },
     VBtn: {
-      rounded: 'lg', // Applique les mêmes coins arrondis que les cartes
-      style: { textTransform: 'none', letterSpacing: 'normal' } // Désactive les majuscules et ajuste l'espacement
+      rounded: 'lg',
+      style: { textTransform: 'none', letterSpacing: 'normal' }
     },
     VDialog: {
-      rounded: 'lg' // Applique les mêmes coins arrondis aux boîtes de dialogue
-      // Le fond par défaut sera 'surface' (blanc), ce qui est correct pour la lisibilité
+      rounded: 'xl'
     },
     VList: {
-      density: 'compact', // Rend les listes plus compactes par défaut
-      // bgColor: 'transparent' // Assure un fond transparent par défaut pour mieux s'intégrer (COMMENTÉ POUR DEBUG TRANSPARENCE)
+      // Densité confortable par défaut : cibles tactiles et lisibilité (les menus
+      // qui veulent du compact le déclarent eux-mêmes).
+      density: 'default'
     },
     VListItem: {
-      rounded: 'lg' // Applique les mêmes coins arrondis lors du survol/sélection pour cohérence
+      rounded: 'lg'
     },
     VTextField: {
       variant: 'outlined',
-      density: 'compact',
-      color: 'primary', // Utilise la couleur primaire pour l'accentuation
-      rounded: 'lg' // Applique les mêmes coins arrondis pour cohérence
+      density: 'comfortable',
+      color: 'primary',
+      rounded: 'lg'
     },
     VSelect: {
       variant: 'outlined',
-      density: 'compact',
+      density: 'comfortable',
       color: 'primary',
-      rounded: 'lg' // Applique les mêmes coins arrondis pour cohérence
+      rounded: 'lg'
     },
     VTextarea: {
       variant: 'outlined',
-      density: 'compact',
+      density: 'comfortable',
       color: 'primary',
-      rounded: 'lg' // Applique les mêmes coins arrondis pour cohérence
+      rounded: 'lg'
+    },
+    VFileInput: {
+      variant: 'outlined',
+      density: 'comfortable',
+      color: 'primary',
+      rounded: 'lg'
     },
     VChip: {
-      rounded: 'lg' // Applique les mêmes coins arrondis aux puces
+      rounded: 'lg'
+    },
+    VAlert: {
+      rounded: 'lg'
     }
   }
 })

@@ -1,16 +1,16 @@
 <template>
   <div> <!-- Div racine -->
-    <v-toolbar flat class="ai-toolbar">      
+    <div class="ai-toolbar" role="toolbar" aria-label="Réglages du modèle IA">
       <v-select
         v-model="selectedProvider"
         :items="providers"
         label="Fournisseur d'IA"
         item-title="title"
         item-value="value"
+        prepend-inner-icon="mdi-server-network-outline"
         :disabled="loadingModels || errorLoadingModels"
         :error="errorLoadingModels"
         class="provider-select" @update:model-value="handleProviderChange"
-        density="compact"
         hide-details
       >
         <template v-slot:selection="{ item }">
@@ -22,8 +22,8 @@
       <v-text-field
         v-if="models.length > 5"
         v-model="modelSearch"
-        label="Rechercher modèle..."
-        density="compact"
+        label="Rechercher…"
+        prepend-inner-icon="mdi-magnify"
         variant="outlined"
         clearable
         hide-details
@@ -38,11 +38,11 @@
         :label="modelLabel"
         item-title="formattedName"
         item-value="id"
+        prepend-inner-icon="mdi-chip"
         :disabled="loadingModels || errorLoadingModels"
         :error="errorLoadingModels"
         class="model-select"
         persistent-placeholder
-        density="compact"
         hide-details
         @update:model-value="handleModelOrStyleChange"
       >
@@ -55,9 +55,9 @@
         label="Style d'écriture"
         item-title="text"
         return-object
+        prepend-inner-icon="mdi-palette-outline"
         :disabled="loadingModels || errorLoadingModels || isCustomStyleActive"
         class="style-select"
-        density="compact"
         hide-details
         @update:model-value="handleModelOrStyleChange"
       >
@@ -72,33 +72,37 @@
         label="Style Analysé"
         density="compact"
         hide-details
-        class="ml-2 custom-style-switch"
+        class="custom-style-switch"
       ></v-switch>
 
        <!-- Bouton pour ouvrir le dialogue d'analyse de style -->
        <v-tooltip location="bottom" text="Analyser un document pour définir un style personnalisé">
          <template v-slot:activator="{ props }">
            <v-btn
-             icon="mdi-palette-swatch"
              v-bind="props"
-             size="small"
-             class="ml-2"
+             variant="tonal"
+             color="secondary"
+             size="default"
+             class="analyze-style-btn"
              :disabled="loadingModels"
              @click="showStyleAnalysisDialog = true"
-           ></v-btn>
+           >
+             <IconPalette size="18" class="mr-1" />
+             Analyser un style
+           </v-btn>
          </template>
        </v-tooltip>
 
 
-    </v-toolbar>
+    </div>
 
     <!-- Alerte persistante en cas d'erreur de chargement des modèles -->
     <v-alert
       v-if="errorLoadingModels"
       type="error"
-      density="compact"
+      density="comfortable"
       variant="tonal"
-      class="ma-2"
+      class="mt-3"
       closable
       @update:model-value="errorLoadingModels = false"
     >
@@ -125,6 +129,7 @@ import { handleApiError } from '../utils/errorHandler.js';
 import { useAIModels, writingStyles } from '@/composables/useAIModels.js';
 import { useCustomStyle } from '@/composables/useCustomStyle.js';
 import StyleAnalysisDialog from './dialogs/StyleAnalysisDialog.vue';
+import { IconPalette } from '@tabler/icons-vue';
 import { useSnackbar } from '@/composables/useSnackbar.js';
 
 // --- Événements émis ---
@@ -143,6 +148,8 @@ const {
   loadingModels,
   errorLoadingModels,
   fetchModels,
+  fetchProviders,
+  firstConfiguredProvider,
   selectDefaultModel,
 } = useAIModels(showSnackbarMessage);
 
@@ -168,12 +175,8 @@ const showStyleAnalysisDialog = ref(false);
 const models = computed(() => availableModels[selectedProvider.value] || []);
 
 const modelLabel = computed(() => {
-  const counts = {
-    gemini: 'Modèle Gemini',
-    mistral: 'Modèle Mistral',
-    openrouter: 'Modèle disponible',
-  };
-  return counts[selectedProvider.value] || 'Modèle';
+  const title = providerInfo[selectedProvider.value]?.title;
+  return title ? `Modèle ${title}` : 'Modèle';
 });
 
 const filteredModels = computed(() => {
@@ -279,6 +282,11 @@ const handleStyleApplied = (appliedStyleDescription) => {
 onMounted(async () => {
   logger.log("[ai-toolbar] Mounted. Fetching initial models...");
   selectedStyleObject.value = findInitialStyle();
+  // Quelques clics : si le fournisseur par défaut n'a pas de clé mais qu'un
+  // autre (natif configuré ou personnalisé, ex. Ollama local) est prêt,
+  // on démarre directement dessus au lieu d'échouer sur le listing.
+  await fetchProviders();
+  selectedProvider.value = firstConfiguredProvider(selectedProvider.value);
   const success = await fetchModels(selectedProvider.value);
   if (success) {
     selectedModel.value = selectDefaultModel(selectedProvider.value);
@@ -303,74 +311,60 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* Carte « réglages IA » : les noms de modèles ont la place de s'afficher
+   entiers (avant : selects plafonnés à 200 px, libellés tronqués). */
 .ai-toolbar {
   display: flex;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: 12px;
+  padding: 14px 16px;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 16px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
 }
 
-.provider-select,
-.model-select,
+.provider-select {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.model-select {
+  flex: 2 1 280px;
+  min-width: 0;
+}
 .style-select {
-  min-width: 150px;
-  max-width: 200px; /* Réduit légèrement pour faire de la place */
-  flex-grow: 1;
+  flex: 1 1 200px;
+  min-width: 0;
 }
-
 .model-search-field {
-  min-width: 150px;
-  max-width: 220px; /* Réduit légèrement */
-  flex-grow: 1;
+  flex: 1 1 190px;
+  min-width: 0;
 }
 
 .custom-style-switch {
-  flex-grow: 0; /* Empêche le switch de prendre trop de place */
-  margin-right: 5px; /* Espace avant le bouton */
+  flex: 0 0 auto;
+  padding-top: 6px;
+}
+.analyze-style-btn {
+  flex: 0 0 auto;
+  margin-top: 6px;
 }
 
-/* Ajustement pour le bouton d'analyse */
-.v-tooltip .v-btn {
-    box-shadow: none;
-}
-
-
-@media (max-width: 960px) {
-  .ai-toolbar {
-    gap: 8px;
-  }
-  .provider-select,
-  .model-select,
-  .style-select,
-  .model-search-field {
-    min-width: 130px;
-    max-width: 180px; /* Encore réduit */
-  }
-}
-
-@media (max-width: 760px) { /* Ajusté le breakpoint pour mieux gérer les éléments */
+@media (max-width: 760px) {
   .ai-toolbar {
     flex-direction: column;
     align-items: stretch;
-    padding: 8px;
+    padding: 12px;
   }
-
   .provider-select,
   .model-select,
   .style-select,
   .model-search-field,
-  .custom-style-switch { /* Le switch prend toute la largeur aussi */
+  .custom-style-switch,
+  .analyze-style-btn {
     width: 100%;
-    max-width: none;
-    margin-bottom: 8px;
-  }
-
-  /* Centrer le bouton d'analyse en mode colonne */
-  .v-tooltip {
-      display: flex;
-      justify-content: center;
-      margin-top: 5px;
+    flex: none;
   }
 }
 </style>

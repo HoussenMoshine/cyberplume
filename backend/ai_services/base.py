@@ -38,6 +38,11 @@ class GenerationRequest:
     custom_style_description: Optional[str] = None
     character_context: Optional[List[CharacterContext]] = None
     max_tokens: Optional[int] = None
+    # Budget de réflexion/calcul intermédiaire (Gemini uniquement pour
+    # l'instant : les autres adaptateurs ignorent ce champ). Sans lui, les
+    # modèles « thinking » consomment ~70 % de max_tokens avant d'écrire,
+    # ce qui tronque les réponses en pleine phrase.
+    thinking_budget: Optional[int] = None
     temperature: Optional[float] = None
 
 

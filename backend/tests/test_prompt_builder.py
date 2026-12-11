@@ -85,6 +85,40 @@ def test_character_context_not_injected_for_generer_personnage():
 
 # --- Actions ---------------------------------------------------------------
 
+def test_continuer_prompt_asks_one_or_two_complete_paragraphs():
+    built = build_prompt(
+        GenerationRequest(prompt="Il entra dans l'auberge.", action="continuer")
+    )
+    assert "200 à 300 mots" in built.user_prompt
+    assert "1 ou 2 paragraphes" in built.user_prompt
+    assert "phrase complète" in built.user_prompt
+
+
+def test_developper_prompt_bounded_to_one_or_two_paragraphs():
+    built = build_prompt(
+        GenerationRequest(prompt="Elle était fatiguée.", action="développer")
+    )
+    assert "150 à 300 mots" in built.user_prompt
+    assert "1 ou 2 paragraphes" in built.user_prompt
+    assert "phrase complète" in built.user_prompt
+
+
+def test_generation_budget_for_editor_actions():
+    from backend.main import generation_budget_for_action
+
+    assert generation_budget_for_action("continuer") == {
+        "max_tokens": 2500,
+        "thinking_budget": 1024,
+    }
+    assert generation_budget_for_action("développer") == {
+        "max_tokens": 2500,
+        "thinking_budget": 1024,
+    }
+    # Les autres actions gardent les défauts des adaptateurs.
+    assert generation_budget_for_action("reformuler") == {}
+    assert generation_budget_for_action(None) == {}
+
+
 def test_generer_scene_canonical_prompt():
     built = build_prompt(
         GenerationRequest(

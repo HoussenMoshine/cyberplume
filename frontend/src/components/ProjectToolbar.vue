@@ -1,24 +1,22 @@
 <template>
-  <v-toolbar flat density="compact">
-    <v-toolbar-title class="text-h6 font-weight-medium">Projets</v-toolbar-title>
+  <v-toolbar flat density="comfortable" class="project-toolbar">
+    <v-toolbar-title class="text-h6 font-weight-bold">Projets</v-toolbar-title>
     <v-spacer></v-spacer>
 
-     <v-tooltip location="bottom">
+     <v-tooltip location="bottom" text="Ajouter un projet">
        <template v-slot:activator="{ props }">
          <v-btn
-           icon
            variant="tonal"
            color="primary"
            @click="$emit('open-add-project-dialog')"
            v-bind="props"
-           class="mr-1"
-           title="Ajouter un projet"
            size="default"
+           class="mr-1"
          >
-           <img :src="AjouterIconURL" alt="Ajouter projet" width="22" height="22" />
+           <IconPlus size="19" class="mr-1" />
+           Nouveau projet
          </v-btn>
        </template>
-       <span>Ajouter un projet</span>
      </v-tooltip>
 
 
@@ -29,16 +27,22 @@
             icon
             variant="tonal"
             @click="determineDeleteTypeAndEmit"
-            title="Supprimer les éléments sélectionnés"
+            aria-label="Supprimer les éléments sélectionnés"
             v-bind="props"
             size="default"
           >
-            <IconTrash size="22" />
+            <IconTrash size="21" />
           </v-btn>
        </template>
-       <span>Supprimer la sélection</span>
+       <span>Supprimer la sélection ({{ selectedProjectIds.length + selectedChapterIds.length }} élément(s))</span>
      </v-tooltip>
   </v-toolbar>
+  <p
+    v-if="selectedProjectIds.length > 0 || selectedChapterIds.length > 0"
+    class="selection-hint px-4 pt-2 pb-1 mb-0 text-body-2 font-weight-medium text-error"
+  >
+    {{ selectedProjectIds.length + selectedChapterIds.length }} élément(s) sélectionné(s) — bouton corbeille pour supprimer.
+  </p>
 </template>
 
 <script setup>
@@ -46,8 +50,7 @@ import { defineProps, defineEmits } from 'vue';
 import {
   VToolbar, VToolbarTitle, VSpacer, VBtn, VTooltip
 } from 'vuetify/components';
-import { IconTrash } from '@tabler/icons-vue'; 
-import AjouterIconURL from '@/assets/ajouter.svg';
+import { IconTrash, IconPlus } from '@tabler/icons-vue';
 
 const props = defineProps({
   selectedProjectIds: {
@@ -94,10 +97,14 @@ const determineDeleteTypeAndEmit = () => {
         emit('open-delete-confirm-dialog', null, 'project-selection');
     }
   }
-  // Note: Le bouton de suppression (v-if ligne 25) ne s'affiche que si l'une des sélections n'est pas vide.
 };
 </script>
 
 <style scoped>
-/* Styles spécifiques à la ProjectToolbar si nécessaire */
+.project-toolbar {
+  background-color: transparent;
+}
+.selection-hint {
+  line-height: 1.4;
+}
 </style>

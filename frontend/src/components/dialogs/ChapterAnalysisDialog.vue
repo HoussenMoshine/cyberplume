@@ -71,7 +71,7 @@
           <!-- Filtres et Tri -->
           <v-row dense class="mb-4" v-if="analysisResult && analysisResult.suggestions && analysisResult.suggestions.length > 0">
             <v-col cols="12" md="8">
-              <span class="text-caption mr-2">Filtrer par type:</span>
+              <span class="text-body-2 font-weight-medium mr-2">Filtrer par type :</span>
               <v-chip-group
                 v-model="selectedSuggestionTypes"
                 multiple
@@ -116,17 +116,17 @@
                    <v-chip :color="getSuggestionColor(suggestion.suggestion_type)" size="small" label class="mr-2">
                      {{ suggestion.suggestion_type }}
                    </v-chip>
-                   <span class="text-caption text-disabled">Original (Indices: {{ suggestion.start_index }} - {{ suggestion.end_index }}) :</span>
+                   <span class="text-body-2 meta-text">Extrait original (position {{ suggestion.start_index }}–{{ suggestion.end_index }}) :</span>
                 </div>
-                <p class="text-body-2 font-italic mb-2" style="color: rgba(var(--v-theme-on-surface), 0.6);">"{{ suggestion.original_text }}"</p>
+                <p class="text-body-2 font-italic mb-2 suggestion-original">"{{ suggestion.original_text }}"</p>
 
                 <div class="d-flex align-center mb-2">
                    <IconArrowRightRhombus color="success" class="mr-1" size="16" />
-                   <span class="text-caption text-disabled">Suggestion :</span>
+                   <span class="text-body-2 meta-text">Suggestion :</span>
                 </div>
                 <p class="text-body-2 font-weight-medium mb-3" style="color: rgb(var(--v-theme-success));">"{{ suggestion.suggested_text }}"</p>
 
-                <p v-if="suggestion.explanation" class="text-caption">
+                <p v-if="suggestion.explanation" class="text-body-2 meta-text">
                   <IconInfoCircle size="12" class="mr-1" />
                   {{ suggestion.explanation }}
                 </p>
@@ -250,9 +250,15 @@ const applySuggestion = (suggestion) => {
 
 <style scoped>
 .headline {
-  background-color: #f5f5f5;
-  color: #333;
+  background-color: rgb(var(--v-theme-surface-variant));
+  color: rgb(var(--v-theme-on-surface-variant));
   padding: 16px 24px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+}
+.meta-text {
+  color: rgba(var(--v-theme-on-surface), 0.8);
+}
+.suggestion-original {
+  color: rgba(var(--v-theme-on-surface), 0.82);
 }
 </style>

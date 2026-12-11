@@ -23,7 +23,7 @@
       ></v-progress-linear>
 
       <v-row :class="{ 'fill-height': isDistractionFree }" style="position: relative;">
-        <v-col cols="12" :md="isDistractionFree ? 12 : 9">
+        <v-col cols="12" :md="isDistractionFree ? 12 : 9" class="editor-main-col">
           <div class="editor-wrapper mb-4" :class="{ 'distraction-free-editor': isDistractionFree }">
             <editor-content :editor="editor" />
             <EditorBubbleMenu
@@ -41,15 +41,17 @@
             :model-value="isAIGenerating"
             class="align-center justify-center"
             persistent
-            contained 
-            scrim="#E0E0E0" 
+            contained
           >
-            <v-progress-circular
-              color="primary"
-              indeterminate
-              size="64"
-            ></v-progress-circular>
-            <div class="text-primary mt-2">Traitement IA en cours...</div>
+            <div class="ai-overlay-card text-center pa-6">
+              <v-progress-circular
+                color="primary"
+                indeterminate
+                size="56"
+              ></v-progress-circular>
+              <div class="text-subtitle-1 font-weight-bold mt-3">L'assistant écrit…</div>
+              <p class="text-body-2 text-medium-emphasis mb-0">Cela peut prendre quelques secondes selon le modèle.</p>
+            </div>
           </v-overlay>
 
           <chapter-summary 
@@ -64,13 +66,17 @@
             @model-selected="handleModelSelection"
           ></ai-toolbar>
 
-          <div v-if="suggestions && suggestions.length && !isDistractionFree" class="mt-4">
-            <h2>Suggestions IA :</h2>
-            <v-list density="compact">
-              <v-list-item v-for="(suggestion, index) in suggestions" :key="index">
-                <v-list-item-title style="white-space: pre-wrap;">{{ suggestion }}</v-list-item-title>
-              </v-list-item>
-            </v-list>
+          <div v-if="suggestions && suggestions.length && !isDistractionFree" class="mt-5 suggestions-section">
+            <h2 class="text-h6 font-weight-bold mb-3">Suggestions de l'assistant</h2>
+            <p class="text-body-2 text-medium-emphasis mb-3">Des pistes à relire et à adapter — rien n'est modifié dans votre texte.</p>
+            <v-card
+              v-for="(suggestion, index) in suggestions"
+              :key="index"
+              variant="outlined"
+              class="suggestion-card pa-4 pa-sm-5 mb-3"
+            >
+              <p class="suggestion-text">{{ suggestion }}</p>
+            </v-card>
           </div>
 
           <v-alert
@@ -113,13 +119,12 @@
        <v-btn
          v-if="isDistractionFree"
          icon
-         color="grey-darken-1"
          position="fixed"
          location="top right"
-         class="ma-4"
+         class="ma-4 df-exit-btn"
          @click="toggleDistractionFree"
-         title="Quitter le mode sans distraction"
-         elevation="4"
+         aria-label="Quitter le mode sans distraction"
+         title="Quitter le mode sans distraction (Échap)"
        >
          <IconMinimize size="22" />
        </v-btn>
@@ -208,7 +213,7 @@ async function loadChapter(chapterId) {
   if (!editor.value) return;
 
   if (chapterId === null) {
-    editor.value.commands.setContent('<p style="color: grey; text-align: center;">Sélectionnez un chapitre pour commencer l\'édition.</p>');
+    editor.value.commands.setContent('<p class="editor-empty-state">Sélectionnez un chapitre pour commencer l\'édition.</p>');
     lastSavedContent.value = '';
     localChapterId.value = null;
     localTitle.value = '';
@@ -218,14 +223,17 @@ async function loadChapter(chapterId) {
   }
 
   editor.value.setEditable(false);
-  editor.value.commands.setContent(`<p>Chargement du chapitre ${chapterId}...</p>`);
+  editor.value.commands.setContent(`<p class="editor-loading-state">Chargement du chapitre ${chapterId}…</p>`);
 
   const chapterData = await fetchChapterContent(chapterId);
 
   if (chapterData) {
     const contentToLoad = chapterData.content || '<p>Ce chapitre est vide.</p>';
     editor.value.commands.setContent(contentToLoad);
-    lastSavedContent.value = contentToLoad;
+    // Référence « enregistré » = HTML tel que TipTap le sérialise après
+    // chargement (il peut normaliser le HTML stocké) : évite le faux
+    // « Modifications non enregistrées » immédiat à l'ouverture.
+    lastSavedContent.value = editor.value.getHTML();
     localChapterId.value = chapterData.id;
     localTitle.value = chapterData.title;
     localSummary.value = chapterData.summary;
@@ -323,24 +331,40 @@ defineExpose({
   flex-direction: column;
 }
 
+.editor-main-col {
+  min-width: 0;
+}
+
+/* « Feuille de papier » : surface du thème, bord doux, marge de lecture,
+   mesure de ligne limitée (≈68 caractères) centrée dans la feuille. */
 .editor-wrapper {
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background-color: #fff;
-  color: #000;
-  height: 60vh; 
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 16px;
+  background-color: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  height: 62vh;
   overflow-y: auto;
-  padding: 1rem;
+  padding: clamp(1.25rem, 3.5vw, 2.75rem);
   position: relative;
+
+  .ProseMirror {
+    max-width: 68ch;
+    margin: 0 auto;
+    min-height: 100%;
+  }
 
   &.distraction-free-editor {
     height: 100vh;
     border: none;
     border-radius: 0;
+    box-shadow: none;
+    background-color: rgb(var(--v-theme-background));
     font-size: 1.2rem;
-    line-height: 1.8;
+    line-height: 1.85;
     max-width: 800px;
     margin: 0 auto;
+    padding: clamp(1.5rem, 6vh, 4rem) 1.25rem;
   }
 }
 
@@ -352,16 +376,38 @@ defineExpose({
 
 .editor-toolbar .v-btn {
   &.is-active {
-    background-color: rgba(var(--v-theme-primary), 0.2);
-    color: rgb(var(--v-theme-primary));
+    background-color: rgba(var(--v-theme-primary), 0.16);
+    color: rgb(var(--v-theme-primary-darken-1, var(--v-theme-primary)));
   }
 }
 
-.bubble-menu-style {
-  background-color: #333;
-  color: white;
-  padding: 0.2rem;
-  border-radius: 5px;
-  display: flex;
+/* Carte d'attente IA dans l'overlay */
+.ai-overlay-card {
+  background-color: rgb(var(--v-theme-surface)) !important;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 16px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+  color: rgb(var(--v-theme-on-surface));
+  max-width: 340px;
+}
+
+/* Suggestions IA : cartes de lecture, accent à gauche */
+.suggestion-card {
+  border-radius: 14px;
+  border-left: 4px solid rgba(var(--v-theme-accent), 0.7);
+  background-color: rgb(var(--v-theme-surface));
+}
+.suggestion-text {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  font-size: 0.98rem;
+}
+
+/* Bouton de sortie du mode sans distraction : toujours visible sur le papier */
+.df-exit-btn {
+  background-color: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  z-index: 20;
 }
 </style>

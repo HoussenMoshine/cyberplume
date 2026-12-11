@@ -9,11 +9,11 @@ export async function loadFonts () {
 
   webFontLoader.load({
     google: {
-      // Charger Lato pour le corps de texte (plusieurs graisses)
-      // Charger Merriweather pour les titres (standard et bold)
+      // Lato pour l'interface, Merriweather (titres + éditeur) ; italiques
+      // inclus pour la prose (citations, résumés, texte en exergue).
       families: [
-        'Lato:300,400,700&display=swap',
-        'Merriweather:400,700&display=swap'
+        'Lato:300,400,700,400italic&display=swap',
+        'Merriweather:400,700,400italic&display=swap'
       ],
     },
   })

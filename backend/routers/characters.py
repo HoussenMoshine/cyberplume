@@ -10,10 +10,9 @@ from pydantic import BaseModel # Assurez-vous que BaseModel est importé si néc
 from backend import models, schemas
 from backend.database import get_db # Fonction pour obtenir la session DB
 # Importer la factory IA et la configuration pour les clés API
-from backend.ai_services.factory import create_adapter # Correction: Importer create_adapter
 from backend.ai_services.base import AIProviderError, GenerationRequest
 from backend.config import Settings, get_settings # Importer Settings et get_settings
-from backend.crud_api_keys import get_decrypted_api_key # MODIFIÉ: Importer la fonction pour les clés API
+from backend.provider_resolver import ProviderConfigurationError, create_resolved_adapter
 
 router = APIRouter(
     prefix="/characters",  # Le préfixe /api est fourni par le routeur parent
@@ -132,17 +131,17 @@ async def generate_character(request: schemas.CharacterGenerateRequest, settings
     # Ajouter une instruction pour faciliter le parsing (optionnel, dépend de la robustesse du parsing)
     prompt_base += "\n\nFormat attendu (approximatif) :\nNom: [Nom du personnage]\nDescription: [Description...]\nBackstory: [Backstory...]"
 
-    # --- MODIFIÉ: Récupérer la clé API depuis la DB (fallback sur .env) ---
-    # La fonction get_decrypted_api_key sera modifiée pour inclure le fallback sur settings
-    api_key = get_decrypted_api_key(db=db, provider_name=request.provider, settings_fallback=settings)
-
-    if not api_key:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"API key for provider '{request.provider}' not configured in DB or .env, or provider not supported.")
-    # --- Fin MODIFIÉ ---
+    # --- Résolution unique du fournisseur (natif ou personnalisé) ---
+    try:
+        ai_service, _resolved = create_resolved_adapter(
+            db, request.provider, model=request.model, settings_fallback=settings
+        )
+    except ProviderConfigurationError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
 
     try:
-        # Obtenir le service IA via la factory
-        ai_service = create_adapter(request.provider, api_key, request.model) # Correction: Utiliser create_adapter
 
         # Définir l'action spécifique pour les adaptateurs
         action = "generer_personnage"

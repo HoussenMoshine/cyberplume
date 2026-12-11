@@ -16,10 +16,9 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from .. import models
-from ..ai_services.factory import create_adapter
 from ..ai_services.base import GenerationRequest
 from ..config import settings
-from ..crud_api_keys import get_decrypted_api_key
+from ..provider_resolver import ProviderConfigurationError, create_resolved_adapter
 from ..schemas import (
     ChapterAnalysisResponse,
     ChapterAnalysisStats,
@@ -247,16 +246,8 @@ Vous analysez maintenant le CHAPITRE ACTUEL ({chapter.title}).
         provider_lower = provider.lower()
         model_name_to_use = model
 
-        api_key_to_use = get_decrypted_api_key(db, provider_lower, settings_fallback=settings)
-        if not api_key_to_use:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=(
-                    f"Clé API pour le fournisseur '{provider_lower}' non configurée "
-                    "dans la base de données ou le fichier .env."
-                ),
-            )
-
+        # Résolution unique (natif ou personnalisé) : clé requise vérifiée,
+        # modèle par défaut du fournisseur si aucun modèle explicite.
         if not model_name_to_use:
             default_model_key = f"{provider_lower}_analysis_model_name"
             fallback_model_key = f"{provider_lower}_model_name"
@@ -264,7 +255,9 @@ Vous analysez maintenant le CHAPITRE ACTUEL ({chapter.title}).
                 settings, default_model_key, getattr(settings, fallback_model_key, None)
             )
 
-        ai_service = create_adapter(provider_lower, api_key=api_key_to_use, model=model_name_to_use)
+        ai_service, _resolved = create_resolved_adapter(
+            db, provider_lower, model=model_name_to_use, settings_fallback=settings
+        )
         if not ai_service:
             raise HTTPException(
                 status_code=500,
@@ -320,6 +313,8 @@ Vous analysez maintenant le CHAPITRE ACTUEL ({chapter.title}).
 
     except HTTPException:
         raise
+    except ProviderConfigurationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc))
     except Exception as exc:
         logger.error(
             "Erreur inattendue lors de l'analyse du chapitre %s: %s",

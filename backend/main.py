@@ -6,13 +6,13 @@ from fastapi import FastAPI, HTTPException, Depends, status, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
 
 # Utilisation exclusive d'imports relatifs pour les modules locaux
-from .ai_services import create_adapter
 from .ai_services.base import AIProviderError
 from .ai_services.base import GenerationRequest as AIGenerationRequest
 from .config import settings
+from .provider_resolver import ProviderConfigurationError, create_resolved_adapter, resolve_provider
 from .schemas import GenerationRequest
 # Routeurs métier : projects, characters, export, scenes, analysis, style, api_keys_config, ideas
-from .routers import projects, chapters, characters, export, scenes, analysis, style, api_keys_config, ideas, auth
+from .routers import projects, chapters, characters, export, scenes, analysis, style, api_keys_config, ideas, auth, custom_providers
 from .database import create_tables, get_db # Importer la fonction pour créer les tables
 from .security import verify_api_key # Authentification par clé API partagée
 
@@ -81,6 +81,7 @@ api.include_router(scenes.router, dependencies=_protected)
 api.include_router(analysis.router, dependencies=_protected)
 api.include_router(style.router, dependencies=_protected)
 api.include_router(api_keys_config.router, dependencies=_protected)
+api.include_router(custom_providers.router, dependencies=_protected)
 api.include_router(ideas.router, prefix="/ideas", tags=["ideas"], dependencies=_protected)
 
 @app.get("/")
@@ -89,7 +90,6 @@ async def root():
 
 from sqlalchemy.orm import Session # Ajout pour Depends(get_db)
 from .database import get_db # Assurer l'import de get_db
-from . import crud_api_keys # Importer le module crud_api_keys
 
 @app.get("/status")
 async def get_application_status():
@@ -113,43 +113,21 @@ async def get_model_info(
     """
     Retourne les informations sur les modèles disponibles pour un provider donné
     avec leurs metadata (description, capacités, etc.)
-    Tente de récupérer la clé API depuis la DB, puis fallback sur .env.
+    La clé vient de la base puis du .env (natifs) ou de la configuration du
+    fournisseur personnalisé — résolution unique dans provider_resolver.
     """
-    provider_lower = provider.lower()
-    if provider_lower not in crud_api_keys.SUPPORTED_PROVIDERS:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Provider non supporté: {provider}")
-
-    api_key_to_use: Optional[str] = None
-    key_source = "N/A"
-
-    # 1. Essayer de récupérer la clé depuis la base de données
-    api_key_from_db = crud_api_keys.get_decrypted_api_key(db, provider_lower)
-    if api_key_from_db:
-        api_key_to_use = api_key_from_db
-        key_source = "database"
-        logging.info(f"Using API key from database for provider: {provider_lower}")
-    else:
-        # 2. Fallback sur la clé du fichier .env (via settings)
-        if provider_lower == "mistral":
-            api_key_to_use = settings.mistral_api_key
-        elif provider_lower == "gemini":
-            api_key_to_use = settings.gemini_api_key
-        elif provider_lower == "openrouter":
-            api_key_to_use = settings.openrouter_api_key
-        
-        if api_key_to_use:
-            key_source = "env_file"
-            logging.info(f"Using API key from .env file for provider: {provider_lower}")
-        else:
-            logging.warning(f"Aucune clé API trouvée ni dans la DB ni dans .env pour le provider: {provider_lower}")
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Clé API non configurée pour le provider: {provider}. Veuillez la configurer."
-            )
+    try:
+        resolved = resolve_provider(db, provider, settings_fallback=settings)
+    except ProviderConfigurationError as e:
+        raise HTTPException(status_code=e.status_code, detail=str(e))
+    provider_lower = resolved.provider_id
+    key_source = resolved.key_source
 
     try:
         logging.info(f"Creating adapter for provider: {provider_lower} using key from {key_source}")
-        adapter = create_adapter(provider_lower, api_key_to_use)
+        adapter, _ = create_resolved_adapter(
+            db, provider_lower, settings_fallback=settings
+        )
         models = await adapter.list_models()
         logging.debug(f"Retrieved models for {provider_lower}: {models}")
 
@@ -168,6 +146,22 @@ async def get_model_info(
         logging.exception("Stack trace complet:")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Erreur interne du serveur lors de la récupération des modèles pour {provider_lower}.")
 
+def generation_budget_for_action(action: Optional[str]) -> dict:
+    """Budget de génération pour les actions d'écriture de l'éditeur.
+
+    Continuer/Développer doivent produire 1 à 2 paragraphes COMPLETS :
+    sans max_tokens explicite, Gemini plafonne à 1024 tokens dont ~70 %
+    partent en réflexion « thinking » (réponse tronquée en pleine phrase
+    ou réduite à quelques lignes). 2500 tokens avec une réflexion
+    plafonnée à 1024 laisse ~1400 tokens d'écriture, très au-delà des
+    ~450 tokens de 2 paragraphes. Les autres actions gardent les
+    défauts des adaptateurs.
+    """
+    if action in ("continuer", "développer"):
+        return {"max_tokens": 2500, "thinking_budget": 1024}
+    return {}
+
+
 @api.post("/generate/text")
 async def generate_text(
     request: GenerationRequest,
@@ -176,11 +170,10 @@ async def generate_text(
 ):
     """
     Génère du texte en utilisant le provider, le modèle, l'action et le style spécifiés.
-    Tente de récupérer la clé API depuis la DB, puis fallback sur .env.
+    Provider résolu de façon unique dans provider_resolver (natifs :
+    base puis .env ; personnalisés : leur configuration en base).
     """
     provider_lower = request.provider.lower()
-    if provider_lower not in crud_api_keys.SUPPORTED_PROVIDERS:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Provider non supporté: {request.provider}")
 
     logging.info(
         f"generate_text: provider={provider_lower}, model={request.model}, "
@@ -195,37 +188,14 @@ async def generate_text(
     elif request.character_context:
          logging.info(f"  Character Context: {[c.name for c in request.character_context]}")
 
-    api_key_to_use: Optional[str] = None
-    key_source = "N/A"
-
-    # 1. Essayer de récupérer la clé depuis la base de données
-    api_key_from_db = crud_api_keys.get_decrypted_api_key(db, provider_lower)
-    if api_key_from_db:
-        api_key_to_use = api_key_from_db
-        key_source = "database"
-        logging.info(f"Using API key from database for provider: {provider_lower} in /generate/text")
-    else:
-        # 2. Fallback sur la clé du fichier .env (via settings)
-        if provider_lower == "mistral":
-            api_key_to_use = settings.mistral_api_key
-        elif provider_lower == "gemini":
-            api_key_to_use = settings.gemini_api_key
-        elif provider_lower == "openrouter":
-            api_key_to_use = settings.openrouter_api_key
-        
-        if api_key_to_use:
-            key_source = "env_file"
-            logging.info(f"Using API key from .env file for provider: {provider_lower} in /generate/text")
-        else:
-            logging.warning(f"Aucune clé API trouvée ni dans la DB ni dans .env pour le provider: {provider_lower} in /generate/text")
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, # Ici status est bien l'objet importé
-                detail=f"Clé API non configurée pour le provider: {provider_lower}. Veuillez la configurer."
-            )
-    
     try:
-        logging.info(f"Creating adapter for provider: {provider_lower} using key from {key_source} for text generation")
-        adapter = create_adapter(provider_lower, api_key_to_use, request.model)
+        adapter, resolved = create_resolved_adapter(
+            db, provider_lower, model=request.model, settings_fallback=settings
+        )
+        logging.info(
+            f"Adapter for provider: {provider_lower} using key from {resolved.key_source} for text generation"
+        )
+        budget = generation_budget_for_action(request.action)
         generated_text = await adapter.generate(
             AIGenerationRequest(
                 prompt=request.prompt,
@@ -236,10 +206,14 @@ async def generate_text(
                 key_elements=request.key_elements,
                 custom_style_description=request.custom_style_description,
                 character_context=request.character_context,
+                max_tokens=budget.get("max_tokens"),
+                thinking_budget=budget.get("thinking_budget"),
             )
         )
         return {"generated_text": generated_text, "raw_response": getattr(adapter, 'raw_response', None)}
     except AIProviderError as e:
+        raise HTTPException(status_code=e.status_code, detail=str(e))
+    except ProviderConfigurationError as e:
         raise HTTPException(status_code=e.status_code, detail=str(e))
     except ValueError as e: # Erreurs de create_adapter
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) # Ici status est bien l'objet importé

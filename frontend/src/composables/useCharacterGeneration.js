@@ -7,12 +7,7 @@ import { config } from '@/config.js';
 import { charactersApi } from '@/api/characters.js';
 import { aiApi } from '@/api/ai.js';
 import { handleApiError } from '@/utils/errorHandler.js';
-
-const providerInfo = {
-  gemini: { title: 'Google Gemini', description: 'Modèle avancé de Google' },
-  mistral: { title: 'Mistral AI', description: 'Modèles open-source performants' },
-  openrouter: { title: 'OpenRouter', description: 'Accès unifié à plusieurs modèles' },
-};
+import { useProviders } from '@/composables/useProviders.js';
 
 const writingStyles = [
   { text: 'Normal', value: 'normal' }, { text: 'Formel', value: 'formel' },
@@ -38,8 +33,15 @@ export function useCharacterGeneration(showSnackbar) {
     clothing: ''
   });
 
-  // State Sélecteurs IA
-  const providers = ref(Object.entries(providerInfo).map(([value, info]) => ({ ...info, value })));
+  // State Sélecteurs IA (catalogue dynamique natifs + personnalisés)
+  const {
+    providers,
+    providerInfo,
+    fetchProviders,
+    providerTitle,
+    defaultModelFor,
+    firstConfiguredProvider,
+  } = useProviders();
   const availableModels = reactive({});
   const loadingModels = ref(false);
   const errorLoadingModels = ref(false);
@@ -76,7 +78,7 @@ export function useCharacterGeneration(showSnackbar) {
            try {
              const baseModel = typeof model === 'string' ? { id: model, name: model } : { ...model };
              const name = baseModel.name?.toString() ? baseModel.name.toString() : (baseModel.id?.toString() || '');
-             const formattedName = (provider === 'openrouter' && name.includes('/')) ? name : name.replace(/^models\//, '');
+             const formattedName = name.replace(/^models\//, '');
              const normalized = {
                id: baseModel.id?.toString() || '',
                name: name,
@@ -92,7 +94,7 @@ export function useCharacterGeneration(showSnackbar) {
 
          const currentModelIsValid = availableModels[provider].some(m => m.id === selectedModel.value);
          if (!currentModelIsValid || !selectedModel.value) {
-             const defaultModelIdShort = config.providers[provider]?.defaultModel;
+             const defaultModelIdShort = defaultModelFor(provider);
              const foundDefault = defaultModelIdShort ? availableModels[provider].find(m => m.id === defaultModelIdShort || m.id.endsWith('/' + defaultModelIdShort)) : null;
              selectedModel.value = foundDefault ? foundDefault.id : (availableModels[provider].length > 0 ? availableModels[provider][0].id : null);
              logger.log(`Selected default/first model ID for ${provider}: ${selectedModel.value}`);
@@ -105,7 +107,7 @@ export function useCharacterGeneration(showSnackbar) {
          throw new Error('Réponse API invalide ou structure de données inattendue.');
       }
     } catch (error) {
-      const userMessage = handleApiError(error, `chargement des modèles pour ${providerInfo[provider]?.title || provider}`);
+      const userMessage = handleApiError(error, `chargement des modèles pour ${providerTitle(provider)}`);
       showSnackbar(userMessage, 'error', 6000);
       availableModels[provider] = [];
       selectedModel.value = null;
@@ -125,7 +127,7 @@ export function useCharacterGeneration(showSnackbar) {
       await fetchModels(newProvider);
     } else {
        const models = availableModels[newProvider];
-       const defaultModelIdShort = config.providers[newProvider]?.defaultModel;
+       const defaultModelIdShort = defaultModelFor(newProvider);
        const foundDefault = defaultModelIdShort ? models.find(m => m.id === defaultModelIdShort || m.id.endsWith('/' + defaultModelIdShort)) : null;
        selectedModel.value = foundDefault ? foundDefault.id : (models.length > 0 ? models[0].id : null);
        logger.log(`Using cached models for ${newProvider}. Selected default/first model ID: ${selectedModel.value}`);
@@ -195,7 +197,7 @@ export function useCharacterGeneration(showSnackbar) {
 
   // Ouverture : réinitialiser puis charger les modèles si nécessaire
   // (reprend l'ancien openGenerateDialog).
-  const prepareOpen = () => {
+  const prepareOpen = async () => {
     promptDetails.value = '';
     generationError.value = null;
     generatedCharacter.value = null;
@@ -207,11 +209,16 @@ export function useCharacterGeneration(showSnackbar) {
     generationOptions.job = '';
     generationOptions.clothing = '';
 
+    // Catalogue à jour (fournisseurs ajoutés entre-temps) et bascule vers
+    // le premier fournisseur configuré si celui courant n'a pas de clé.
+    await fetchProviders();
+    selectedProvider.value = firstConfiguredProvider(selectedProvider.value);
+
     if (!availableModels[selectedProvider.value] || availableModels[selectedProvider.value].length === 0) {
         fetchModels(selectedProvider.value);
     } else if (!selectedModel.value || !availableModels[selectedProvider.value].some(m => m.id === selectedModel.value)) {
         const models = availableModels[selectedProvider.value];
-        const defaultModelIdShort = config.providers[selectedProvider.value]?.defaultModel;
+        const defaultModelIdShort = defaultModelFor(selectedProvider.value);
         const foundDefault = defaultModelIdShort ? models.find(m => m.id === defaultModelIdShort || m.id.endsWith('/' + defaultModelIdShort)) : null;
         selectedModel.value = foundDefault ? foundDefault.id : (models.length > 0 ? models[0].id : null);
     }

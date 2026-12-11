@@ -17,7 +17,7 @@
                 @keyup.enter="submit"
                 :disabled="loading"
                 variant="outlined"
-                density="compact"
+                
               ></v-text-field>
             </v-col>
             <v-col cols="12">
@@ -39,7 +39,7 @@
       <v-card-actions class="pa-4">
         <v-spacer></v-spacer>
         <v-btn
-          color="grey-darken-1"
+          
           variant="text"
           @click="handleClose"
           :disabled="loading"

@@ -33,7 +33,7 @@
               ></v-textarea>
             </v-col>
           </v-row>
-          <v-alert v-if="editError" type="error" dense text class="mt-2">
+          <v-alert v-if="editError" type="error" density="comfortable" variant="tonal" class="mt-2">
             {{ editError }}
           </v-alert>
         </v-container>
@@ -41,7 +41,7 @@
       </v-card-text>
       <v-card-actions>
         <v-spacer></v-spacer>
-        <v-btn color="grey darken-1" text @click="closeEditDialog" :disabled="isEditing">
+        <v-btn variant="text" @click="closeEditDialog" :disabled="isEditing">
           Annuler
         </v-btn>
         <v-btn

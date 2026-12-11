@@ -82,12 +82,12 @@ const triggerGenerateSummary = () => {
   border-left: 3px solid rgb(var(--v-theme-primary));
 }
 .v-list-item-subtitle {
-    font-size: 0.75rem;
-    color: grey;
+    font-size: 0.8125rem;
+    color: rgba(var(--v-theme-on-surface), 0.74);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 200px; /* Ajustez selon besoin */
+    max-width: 220px;
 }
 .summary-preview {
   margin-top: 2px;

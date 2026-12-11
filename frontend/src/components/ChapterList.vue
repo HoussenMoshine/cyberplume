@@ -35,11 +35,10 @@
                   @click.stop
                   class="mr-2 flex-grow-0"
                 ></v-checkbox-btn>
-                <IconBook size="20" class="mr-2" />
               </template>
 
-              <v-list-item-title class="text-body-1 font-weight-medium">{{ chapter.title }}</v-list-item-title>
-              <v-list-item-subtitle v-if="chapter.summary" class="summary-preview mt-1">
+              <v-list-item-title class="text-body-1 font-weight-medium" :title="chapter.title">{{ chapter.title }}</v-list-item-title>
+              <v-list-item-subtitle v-if="chapter.summary" class="summary-preview mt-1" :title="chapter.summary">
                 Résumé: {{ chapter.summary.substring(0, 70) }}{{ chapter.summary.length > 70 ? '...' : '' }}
               </v-list-item-subtitle>
 
@@ -150,18 +149,18 @@
       </draggable>
 
       <v-list-item v-if="localChapters.length === 0 && !props.loading && !props.error" dense class="pl-2 py-1">
-        <v-list-item-title class="text-caption font-italic text-disabled">Aucun chapitre</v-list-item-title>
+        <v-list-item-title class="text-body-2 text-medium-emphasis">Aucun chapitre pour le moment.</v-list-item-title>
       </v-list-item>
     </div>
      <v-list-item v-else-if="!props.loading && !props.error && (!localChapters || localChapters.length === 0)" dense class="pl-2 py-1">
-        <v-list-item-title class="text-caption font-italic text-disabled">Aucun chapitre</v-list-item-title>
+        <v-list-item-title class="text-body-2 text-medium-emphasis">Aucun chapitre pour le moment.</v-list-item-title>
       </v-list-item>
 
-    <v-list-item link @click="$emit('open-add-dialog')" class="mt-2">
+    <v-list-item link @click="$emit('open-add-dialog')" class="mt-2 add-chapter-row">
       <template v-slot:prepend>
         <IconPlus size="20" class="mr-2"/>
       </template>
-      <v-list-item-title class="text-body-2">Ajouter un chapitre</v-list-item-title>
+      <v-list-item-title class="text-body-2 font-weight-medium">Ajouter un chapitre</v-list-item-title>
     </v-list-item>
 
     <!-- Dialogues retirés d'ici et déplacés vers ProjectManager.vue -->
@@ -175,7 +174,7 @@ import {
   VListItem, VListItemTitle, VListItemSubtitle, VProgressLinear, VAlert, VBtn, VIcon, VCheckboxBtn,
   VMenu, VList, VListSubheader, VDivider, VProgressCircular
 } from 'vuetify/components';
-import { IconBook, IconPlus, IconTrash, IconPencil, IconGripVertical, IconDotsVertical, IconFileText, IconFileTypePdf, IconBookDownload, IconFileSearch } from '@tabler/icons-vue';
+import { IconPlus, IconTrash, IconPencil, IconGripVertical, IconDotsVertical, IconFileText, IconFileTypePdf, IconBookDownload, IconFileSearch } from '@tabler/icons-vue';
 
 const props = defineProps({
   projectId: { type: [Number, String], required: true },
@@ -212,51 +211,58 @@ watch(() => props.chapters, (newVal) => {
 
 <style scoped>
 .chapters-container {
-  background-color: #f9f9f9;
-  border: 1px solid #eee;
-  border-radius: 4px;
-}
-.dark .chapters-container {
-    background-color: #2E2E2E;
-    border-color: #3A3A3A;
+  background-color: rgba(var(--v-theme-on-surface), 0.035);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  border-radius: 12px;
+  margin: 10px;
 }
 
 .ghost-item {
-  opacity: 0.5;
-  background: #c8ebfb;
+  opacity: 0.55;
+  background-color: rgba(var(--v-theme-primary), 0.22);
 }
 .drag-item {
-  background: #e2f3fe;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  background-color: rgba(var(--v-theme-primary), 0.14);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
 }
 .drag-handle {
-  cursor: move;
-  color: #aaa;
+  cursor: grab;
+  color: rgba(var(--v-theme-on-surface), 0.45);
+  flex-shrink: 0;
 }
-.dark .drag-handle {
-    color: #555;
+.chapter-item:hover .drag-handle,
+.chapter-item:focus-within .drag-handle {
+  color: rgba(var(--v-theme-on-surface), 0.85);
+}
+.chapter-item {
+  border-radius: 10px;
 }
 
-.list-item-hover-actions .action-btn {
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.2s ease-in-out;
-}
-
-.list-item-hover-actions:hover .action-btn {
-    visibility: visible;
-    opacity: 1;
-}
 .summary-preview {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-style: italic;
-  color: grey;
+  color: rgba(var(--v-theme-on-surface), 0.74);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 200px;
 }
+
+/* Chapitre actif : fond teinté + liseré franc (avant : border-left en
+   currentColor, invisible sur la plupart des textes). */
 .active-chapter {
-  border-left: 3px solid currentColor;
+  background-color: rgba(var(--v-theme-primary), 0.13);
+  box-shadow: inset 3px 0 0 rgb(var(--v-theme-primary));
+}
+.active-chapter .v-list-item-title {
+  color: rgb(var(--v-theme-primary-darken-1, var(--v-theme-primary)));
+  font-weight: 700;
+}
+
+.add-chapter-row {
+  color: rgb(var(--v-theme-primary-darken-1, var(--v-theme-primary)));
+  border-radius: 10px;
+}
+.add-chapter-row:hover {
+  background-color: rgba(var(--v-theme-primary), 0.09);
 }
 </style>

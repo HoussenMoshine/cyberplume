@@ -97,11 +97,21 @@ class GeminiAdapter(AIAdapter):
                 types.HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
             )
         ]
+        # Budget de réflexion explicite (demandes qui en fixent un) : sans
+        # plafond, le modèle « thinking » consomme ~70 % de
+        # max_output_tokens en réflexion et la réponse est tronquée en
+        # pleine phrase (mesuré le 11/12 : 1148/1200 en réflexion).
+        thinking_config = (
+            types.ThinkingConfig(thinking_budget=request.thinking_budget)
+            if request.thinking_budget is not None
+            else None
+        )
         config = types.GenerateContentConfig(
             candidate_count=1,
             max_output_tokens=request.max_tokens or 1024,
             temperature=request.temperature if request.temperature is not None else 0.7,
             safety_settings=safety_settings,
+            thinking_config=thinking_config,
         )
 
         try:

@@ -4,7 +4,7 @@ Les schémas Pydantic (validation, sérialisation) vivent dans
 ``backend/schemas``. Aucune classe Pydantic ne doit être définie ici.
 """
 
-from sqlalchemy import Column, Integer, String, Text, ForeignKey, Table
+from sqlalchemy import Boolean, Column, Integer, String, Text, ForeignKey, Table
 from sqlalchemy.orm import relationship
 
 from ..database import Base
@@ -95,10 +95,34 @@ class ApiKey(Base):
     encrypted_api_key = Column(String, nullable=False)
 
 
+class CustomProvider(Base):
+    """Fournisseur IA personnalisé saisi par l'utilisateur (interface).
+
+    Un seul protocole est supporté pour l'instant : OpenAI-compatible
+    (``GET /models`` + ``POST /chat/completions``). La clé est chiffrée
+    comme celles de ``api_keys`` et peut être absente pour un serveur
+    local (Ollama, LM Studio...) : ``requires_api_key`` distingue alors
+    « clé manquante » de « pas de clé nécessaire ».
+    """
+
+    __tablename__ = "custom_providers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    # Identifiant technique (slug) utilisé partout où les routeurs
+    # attendent un nom de fournisseur, ex: "ollama", "mon-gateway".
+    provider_id = Column(String, unique=True, index=True, nullable=False)
+    display_name = Column(String, nullable=False)
+    base_url = Column(String, nullable=False)
+    encrypted_api_key = Column(String, nullable=True)
+    default_model = Column(String, nullable=True)
+    requires_api_key = Column(Boolean, nullable=False, default=True)
+
+
 __all__ = [
     "ApiKey",
     "Chapter",
     "Character",
+    "CustomProvider",
     "Project",
     "Scene",
     "scene_character_association",

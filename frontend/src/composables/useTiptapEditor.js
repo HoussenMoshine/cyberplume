@@ -31,21 +31,25 @@ function insertTextAsParagraphs(editorInstance, text, deleteSelection = false) {
 
   const lines = text.split('\n');
 
-  lines.forEach((line, index) => {
+  // Les lignes vides (séparateurs de paragraphes dans le texte généré) ne
+  // créent pas de paragraphe vide : le saut de paragraphe est porté par le
+  // split de la ligne suivante.
+  let insertedFirstLine = false;
+  lines.forEach((line) => {
     const trimmedLine = line.trim();
-    // Ne pas créer de paragraphe pour la première ligne si le curseur est déjà
-    // au début d'un bloc vide, pour éviter un paragraphe vide en haut.
+    if (!trimmedLine) return;
+
+    // Ne pas créer de paragraphe avant la première ligne insérée si le
+    // curseur est déjà au début d'un bloc vide (évite un paragraphe vide).
     const { from } = tr.selection;
-    const isFirstLine = index === 0;
     const isCursorAtStartOfEmptyBlock = from === tr.doc.resolve(from).start() && tr.doc.nodeAt(from - 1)?.content.size === 0;
 
-    if (!isFirstLine || !isCursorAtStartOfEmptyBlock) {
+    if (insertedFirstLine || !isCursorAtStartOfEmptyBlock) {
        tr = tr.split(tr.selection.from, 1);
     }
-    
-    if (trimmedLine) {
-      tr = tr.insertText(trimmedLine, tr.selection.from);
-    }
+
+    tr = tr.insertText(trimmedLine, tr.selection.from);
+    insertedFirstLine = true;
   });
 
   dispatch(tr);
@@ -58,7 +62,7 @@ function insertTextAsParagraphs(editorInstance, text, deleteSelection = false) {
  * @param {string} placeholderText - Texte pour l'extension Placeholder.
  */
 export function useTiptapEditor(
-  initialContent = '<p style="color: grey; text-align: center;">Sélectionnez un chapitre pour commencer l\'édition.</p>', 
+  initialContent = '<p class="editor-empty-state">Sélectionnez un chapitre pour commencer l\'édition.</p>',
   placeholderText = 'Commencez à écrire votre histoire ici...'
 ) {
   const editor = ref(null);

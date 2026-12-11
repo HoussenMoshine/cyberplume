@@ -9,6 +9,12 @@ Deux moyens équivalents, pour une application mono-utilisateur locale :
 Le cookie ne contient jamais la clé : c'est un jeton dérivé par HMAC-SHA256
 de ``API_KEY``. Il n'est donc ni lisible en clair dans le navigateur ni
 réutilisable si la clé change.
+
+Mode invité (``POST /api/auth/guest``) : même cookie, mais jeton dérivé
+avec un contexte distinct, posé sans aucune saisie de clé. Il donne le
+même accès local (l'application tourne en 127.0.0.1, mono-utilisateur) ;
+il sert à ne pas bloquer le démarrage quand aucun fournisseur IA n'est
+encore configuré. Désactivable par ``CYBERPLUME_ALLOW_GUEST=false``.
 """
 
 import hashlib
@@ -23,6 +29,7 @@ API_KEY_HEADER = "x-api-key"
 SESSION_COOKIE = "cyberplume_session"
 SESSION_MAX_AGE = 60 * 60 * 24 * 30  # 30 jours
 _SESSION_CONTEXT = b"cyberplume-session-v1"
+_GUEST_CONTEXT = b"cyberplume-guest-v1"
 
 
 def _keys_match(provided: str, expected: str) -> bool:
@@ -58,6 +65,40 @@ def verify_session_token(token: str | None) -> bool:
     return hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8"))
 
 
+def create_guest_token() -> str:
+    """Jeton de session invité, dérivé de la clé avec un autre contexte."""
+    if not settings.api_key:
+        raise RuntimeError("API_KEY non configurée : impossible de créer une session.")
+    return hmac.new(
+        settings.api_key.encode("utf-8"), _GUEST_CONTEXT, hashlib.sha256
+    ).hexdigest()
+
+
+def is_guest_enabled() -> bool:
+    """Le mode invité est-il accepté par la configuration serveur ?"""
+    return bool(settings.allow_guest_mode)
+
+
+def verify_guest_token(token: str | None) -> bool:
+    """Vérifie un jeton invité (et que le mode invité est activé)."""
+    if not token or not settings.api_key or not is_guest_enabled():
+        return False
+    try:
+        expected = create_guest_token()
+    except RuntimeError:
+        return False
+    return hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8"))
+
+
+def classify_session_token(token: str | None) -> str | None:
+    """``"full"``, ``"guest"`` ou ``None`` selon le type de jeton."""
+    if verify_session_token(token):
+        return "full"
+    if verify_guest_token(token):
+        return "guest"
+    return None
+
+
 async def verify_api_key(
     x_api_key: str | None = Header(
         default=None,
@@ -75,8 +116,11 @@ async def verify_api_key(
             detail="API_KEY non configurée côté serveur.",
         )
 
-    if verify_session_token(session):
+    session_kind = classify_session_token(session)
+    if session_kind == "full":
         return "session"
+    if session_kind == "guest":
+        return "guest"
 
     if not x_api_key:
         raise HTTPException(

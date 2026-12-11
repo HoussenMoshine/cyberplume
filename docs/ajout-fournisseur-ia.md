@@ -114,11 +114,12 @@ Règles qui en découlent :
 | `backend/.env.example` | Lignes commentées pour les deux variables |
 | `backend/routers/style.py` | Optionnel : ajouter le fournisseur à la chaîne de repli `get_configured_ai_service()` (choix du provider d’analyse de style depuis l’env) |
 
-> **Dite préalable recommandée (1 petit refactor sûr)** : `main.py` duplique le
-> fallback clé (blocs if/elif dans `GET /models/{provider}` et `POST /generate/text`)
-> au lieu d’appeler `get_decrypted_api_key(db, provider, settings_fallback=settings)`
-> comme le font déjà characters/ideas/summary/analysis. Dédupliquer d’abord,
-> pour que l’ajout d’un fournisseur ne touche plus qu’`crud_api_keys.py`.
+> **Dite préalable — FAITE le 10/12/2026** : `main.py` ne duplique plus le
+> fallback clé. Tous les appels IA passent par
+> `provider_resolver.create_resolved_adapter(db, provider, model)` (base →
+> .env pour les natifs, ligne `custom_providers` pour les personnalisés).
+> Un nouveau fournisseur ne touche donc plus qu’à `crud_api_keys.py` (natifs)
+> — voir §7 pour les fournisseurs saisis sans code.
 
 ## 3. Frontend
 
@@ -138,8 +139,8 @@ et par les sélecteurs génériques côté frontend.
   OpenAI : zéro nouvelle dépendance.
 - SDK officiel seulement si l’API l’exige vraiment : version **épinglée exacte**
   dans `backend/requirements.txt`, taille vérifiée avant installation
-  (bande passante limitée), installation au premier plan avec garde-fou —
-  voir la discipline processus dans `HANDOFF.md`.
+  (bande passante limitée), installation au premier plan avec garde-fou
+  `timeout` uniquement, jamais de boucle non bornée (dans les tests/mocks).
 - Ne jamais ajouter de modèle de langage local / modèle spaCy supplémentaire
   sans demande explicite (poids).
 
@@ -171,4 +172,47 @@ et par les sélecteurs génériques côté frontend.
 - [ ] Frontend : `config.js`, `useAIModels.providerInfo`, `ApiKeysManager`, `useCharacterGeneration.providerInfo`
 - [ ] Tests mockés + suite complète verte ; lint/build si frontend touché
 - [ ] Smoke réel (listing + génération courte + clé factice), défaut choisi au listing
-- [ ] Documentation : cette page cochée dans `HANDOFF.md` (commit séparé)
+- [ ] Documentation : cette page mise à jour (commit séparé)
+
+## 7. Fournisseur personnalisé à l'exécution (sans code, depuis 10/12/2026)
+
+Le chemin le plus fréquent n'exige **aucune** modification de code : tout
+fournisseur exposant une API compatible OpenAI
+(`GET <base>/models`, `POST <base>/chat/completions`) peut être enregistré
+depuis l'onglet **Configuration** → « Ajouter un fournisseur » (inspiré des
+*custom providers* d'OpenCode : identifiant + nom + URL + clé + modèle).
+
+- **Backend** : table `custom_providers` (`provider_id` slug unique, hors
+  natifs ; `display_name` ; `base_url` http(s) ; clé chiffrée Fernet ;
+  `default_model` ; `requires_api_key`), CRUD `crud_custom_providers.py`,
+  routes `routers/custom_providers.py` (`GET /providers` = catalogue natifs
+  + personnalisés ; `POST/PUT/DELETE /custom-providers`, 409 si doublon).
+  Migration Alembic `c3f9a8b21e47` (idempotente : `create_tables()` crée
+  aussi la table au démarrage).
+- **Adaptateur** : `ai_services/openai_compatible_adapter.py` (httpx, comme
+  OpenRouter) — clé envoyée seulement si présente (locaux sans clé),
+  parsing souple des listings (`data` ou `models`) et des contenus
+  (chaîne ou parties), 1 réessai transitoire, erreurs `AIProviderError`.
+  Aucun modèle codé en dur : modèle explicite > défaut du fournisseur >
+  erreur claire ; l'interface sélectionne le premier modèle du listing.
+- **Résolution** : `provider_resolver.resolve_provider/create_resolved_adapter`
+  est le point unique (natifs : base puis .env ; personnalisés : leur
+  ligne). `factory.create_adapter(..., base_url=...)` crée le générique.
+- **Frontend** : `useProviders.js` charge `GET /providers` une fois pour
+  tous les sélecteurs IA (fini les listes codées en dur) et expose les
+  raccourcis `PROVIDER_PRESETS` (OpenAI/DeepSeek/Groq/Together/xAI en
+  cloud, Ollama `127.0.0.1:11434/v1`, LM Studio, vLLM en local — un preset
+  ne pré-remplit que nom/id/URL/`requires_api_key`, jamais de modèle).
+  `ApiKeysManager` gère la liste (Tester = listing, Modifier, Supprimer)
+  via `dialogs/CustomProviderDialog.vue` ; après ajout/modification,
+  `invalidateProviders()+fetchProviders(true)` met les sélecteurs à jour
+  sans rechargement.
+- **Mode invité** (associé) : `POST /api/auth/guest` pose le cookie de
+  session avec un jeton invité dérivé de `API_KEY` (contexte distinct),
+  sans saisir la clé de l'app — pour pouvoir écrire et configurer ses
+  fournisseurs dès le lancement. `CYBERPLUME_ALLOW_GUEST=false`
+  (défaut `true`) le désactive (403 + bouton masqué).
+
+Un nouveau **protocole** (ex. Anthropic natif) reste un chantier du type
+§1–§6 : adaptateur dédié + branche dans `factory.py`/`provider_resolver.py`
+ selon un champ `kind`, tests mockés, et preset associé.

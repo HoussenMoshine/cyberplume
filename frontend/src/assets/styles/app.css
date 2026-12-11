@@ -1,0 +1,233 @@
+/*
+ * CyberPlume — feuille de style globale (refonte design déc. 2026).
+ * Complète le thème Vuetify (plugins/vuetify.js) : lisibilité des textes
+ * secondaires, typographie de l'atelier, prose de l'éditeur, focus visibles.
+ * Toutes les couleurs passent par les variables du thème : le mode sombre
+ * fonctionne sans styles dupliqués.
+ */
+
+/* ---------- Base ---------- */
+body {
+  font-family: 'Lato', system-ui, sans-serif;
+  background-color: rgb(var(--v-theme-background));
+  color: rgb(var(--v-theme-on-background));
+}
+
+.v-application {
+  font-family: 'Lato', system-ui, sans-serif;
+}
+
+/* Titres en sérif : identité « atelier d'écriture » */
+.v-application .text-h1,
+.v-application .text-h2,
+.v-application .text-h3,
+.v-application .text-h4,
+.v-application .text-h5,
+.v-application .text-h6,
+.v-application .v-card-title,
+.v-application .headline {
+  font-family: 'Merriweather', Georgia, serif;
+}
+
+/* Focus clavier toujours visible (ergonomie + accessibilité) */
+.v-application :focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Sauf l'éditeur : le curseur suffit, un rectangle autour de la colonne
+   de texte dessinerait deux liserés parasites dans la page. */
+.v-application .ProseMirror:focus-visible {
+  outline: none;
+}
+
+::selection {
+  background-color: rgba(var(--v-theme-primary), 0.32);
+}
+
+/* ---------- Lisibilité des textes secondaires ---------- */
+/* Vuetify met les textes « medium-emphasis » à 60 % d'opacité : sur fond
+   papier cela tombe sous 4:1 pour du petit texte. On remonte à 82 %. */
+.v-application .text-medium-emphasis {
+  --v-medium-emphasis-opacity: 0.82;
+}
+
+/* Le « disabled » de Vuetify (38 %) est réservé aux états désactivés des
+   contrôles ; employé pour de l'information (états vides…), il doit rester
+   lisible. */
+.v-application .text-disabled {
+  --v-disabled-opacity: 0.66;
+  color: rgba(var(--v-theme-on-surface), 0.66);
+}
+
+.v-application .text-grey {
+  color: rgba(var(--v-theme-on-surface), 0.72) !important;
+}
+
+/* Captions : légèrement plus grandes, moins serrées. */
+.v-application .text-caption {
+  font-size: 0.8125rem;
+  line-height: 1.1rem;
+  letter-spacing: 0.012em;
+}
+
+/* Sous-titres de cartes : Vuetify les tronque sur une ligne (ellipsis) —
+   c'était le bug « texte coupé » de l'écran de connexion. Retour au texte
+   normal, en une opacité lisible. */
+.v-application .v-card-subtitle {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  opacity: 0.82;
+  line-height: 1.55;
+}
+
+.v-application .v-list-item-subtitle {
+  opacity: 0.82;
+}
+
+/* Boutons désactivés : rester lisibles (ex. « Se connecter »). */
+.v-application .v-btn--disabled {
+  opacity: 0.55;
+}
+
+/* Balise <small> des dialogues (« *champ requis »…) */
+.v-application small {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+}
+
+/* ---------- Composants ---------- */
+/* Étiquettes et valeurs des champs : taille franche plutôt que miniature. */
+.v-application .v-field__label {
+  font-size: 0.95rem;
+}
+.v-application .v-field__input {
+  font-size: 1rem;
+}
+
+/* Onglets : pas de capitales forcées, plus de corps. */
+.v-application .v-tab {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Pastilles de statut : gras pour être lues d'un coup d'œil. */
+.v-application .v-chip {
+  font-weight: 600;
+}
+
+/* Cartes de dialogue : rayon et ombre homogènes. */
+.v-application .v-dialog .v-card {
+  border-radius: 16px;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.22);
+}
+
+/* Snackbar globale : carte nette, coins doux. */
+.v-application .v-snackbar__wrapper {
+  border-radius: 12px;
+}
+
+/* ---------- Scrollbars discrètes ---------- */
+.editor-wrapper::-webkit-scrollbar,
+.v-navigation-drawer .v-container::-webkit-scrollbar {
+  width: 10px;
+}
+.editor-wrapper::-webkit-scrollbar-thumb,
+.v-navigation-drawer .v-container::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--v-theme-on-surface), 0.22);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* ---------- Prose de l'éditeur (TipTap) ---------- */
+.ProseMirror {
+  font-family: 'Merriweather', Georgia, serif;
+  line-height: 1.85;
+  color: rgb(var(--v-theme-on-surface));
+  caret-color: rgb(var(--v-theme-primary));
+}
+.ProseMirror p {
+  margin: 0 0 1em;
+}
+.ProseMirror h1 {
+  font-size: 1.7em;
+  line-height: 1.35;
+  margin: 1.1em 0 0.55em;
+}
+.ProseMirror h2 {
+  font-size: 1.35em;
+  line-height: 1.4;
+  margin: 1.1em 0 0.5em;
+}
+.ProseMirror blockquote {
+  border-left: 4px solid rgba(var(--v-theme-primary), 0.65);
+  background-color: rgba(var(--v-theme-primary), 0.07);
+  margin: 1.2em 0;
+  padding: 0.4em 1em;
+  font-style: italic;
+}
+.ProseMirror hr {
+  border: none;
+  border-top: 2px solid rgba(var(--v-theme-on-surface), 0.22);
+  width: 42%;
+  margin: 2em auto;
+}
+.ProseMirror a {
+  color: rgb(var(--v-theme-secondary));
+  text-decoration: underline;
+}
+.ProseMirror code {
+  background-color: rgb(var(--v-theme-surface-variant));
+  color: rgb(var(--v-theme-on-surface-variant));
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.ProseMirror pre {
+  background-color: rgb(var(--v-theme-surface-variant));
+  color: rgb(var(--v-theme-on-surface-variant));
+  padding: 0.9em 1.1em;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.ProseMirror ul[data-type="taskList"] input[type="checkbox"] {
+  accent-color: rgb(var(--v-theme-primary));
+}
+/* Placeholder TipTap : italien mais lisible. */
+.ProseMirror p.is-editor-empty:first-child::before {
+  color: rgba(var(--v-theme-on-surface), 0.55);
+  font-style: italic;
+}
+/* États vides injectés dans l'éditeur (« Sélectionnez un chapitre… »). */
+.ProseMirror .editor-empty-state {
+  text-align: center;
+  color: rgba(var(--v-theme-on-surface), 0.68);
+  font-style: italic;
+  padding-top: 8vh;
+}
+.ProseMirror .editor-loading-state {
+  text-align: center;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+  font-style: italic;
+  padding-top: 8vh;
+}
+
+/* ---------- Actions au survol : jamais totalement invisibles ---------- */
+/* Survol/clavier/tactile : les boutons d'action restent perceptibles
+   (0.55) et pleins dès qu'on interagit, au lieu d'être masqués. */
+.list-item-hover-actions .action-btn,
+.list-item-hover-actions .action-menu-btn {
+  opacity: 0.55;
+  transition: opacity 0.15s ease-in-out;
+}
+.list-item-hover-actions:hover .action-btn,
+.list-item-hover-actions:hover .action-menu-btn,
+.list-item-hover-actions:focus-within .action-btn,
+.list-item-hover-actions:focus-within .action-menu-btn {
+  opacity: 1;
+}

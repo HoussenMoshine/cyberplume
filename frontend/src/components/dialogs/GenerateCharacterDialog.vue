@@ -1,11 +1,6 @@
 <template>
   <v-dialog v-model="isOpen" persistent max-width="700px">
-    <v-card style="position: relative;">
-      <!-- NOUVEAU : Div pour l'image de fond -->
-      <div :style="characterBackgroundImageStyle"></div>
-
-      <!-- Contenu existant du dialogue, enveloppé -->
-      <div class="character-dialog-content-overlay">
+    <v-card>
         <v-card-title>
           <span class="text-h5">Générer un Personnage par IA</span>
         </v-card-title>
@@ -13,7 +8,7 @@
           <v-container>
              <!-- Indicateur chargement modèles -->
              <v-progress-linear v-if="loadingModels" indeterminate color="secondary" class="mb-2"></v-progress-linear>
-             <v-alert v-if="errorLoadingModels" type="error" density="compact" class="mb-2">
+             <v-alert v-if="errorLoadingModels" type="error"  class="mb-2">
                Impossible de charger les modèles pour {{ providerInfo[selectedProvider]?.title || selectedProvider }}.
              </v-alert>
 
@@ -27,7 +22,7 @@
                    item-title="title"
                    item-value="value"
                    :disabled="loadingModels || isGenerating"
-                   density="compact"
+                   
                    hide-details
                    @update:model-value="handleProviderChange"
                  ></v-select>
@@ -38,7 +33,7 @@
                    v-if="availableModels[selectedProvider]?.length > 5"
                    v-model="modelSearch"
                    label="Rechercher modèle..."
-                   density="compact"
+                   
                    variant="outlined"
                    clearable
                    hide-details
@@ -52,7 +47,7 @@
                    item-value="id"
                    :disabled="loadingModels || isGenerating || !selectedProvider || availableModels[selectedProvider]?.length === 0"
                    :no-data-text="loadingModels ? 'Chargement...' : 'Aucun modèle disponible'"
-                   density="compact"
+                   
                    hide-details
                  ></v-select>
               </v-col>
@@ -64,7 +59,7 @@
                    item-title="text"
                    item-value="value"
                    :disabled="loadingModels || isGenerating"
-                   density="compact"
+                   
                    hide-details
                  ></v-select>
               </v-col>
@@ -74,7 +69,7 @@
                 <v-text-field
                   v-model="generationOptions.ethnicity"
                   label="Ethnie (optionnel)"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                   hide-details
@@ -85,7 +80,7 @@
                   v-model="generationOptions.gender"
                   :items="['Homme', 'Femme', 'Autre', 'Non spécifié']"
                   label="Sexe (optionnel)"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                   hide-details
@@ -96,7 +91,7 @@
                   v-model="generationOptions.approxAge"
                   label="Âge approximatif (optionnel)"
                   placeholder="Ex: 30 ans, Adolescent"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                   hide-details
@@ -106,7 +101,7 @@
                 <v-text-field
                   v-model="generationOptions.nationality"
                   label="Nationalité (optionnel)"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                   hide-details
@@ -118,7 +113,7 @@
                   v-model="generationOptions.job"
                   label="Métier (optionnel)"
                   placeholder="Ex: Ingénieur, Artiste"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                   hide-details
@@ -129,7 +124,7 @@
                   v-model="generationOptions.clothing"
                   label="Vêtements (optionnel)"
                   placeholder="Ex: Costume sombre, Robe légère"
-                  density="compact"
+                  
                   clearable
                   :disabled="isGenerating"
                   hide-details
@@ -154,7 +149,7 @@
               <v-col cols="12" v-if="generatedCharacter || generationError || isGenerating">
                  <v-divider class="my-3"></v-divider>
                  <v-progress-linear v-if="isGenerating" indeterminate color="primary" class="mb-3"></v-progress-linear>
-                 <v-alert v-if="generationError && !isGenerating" type="error" density="compact" class="mb-3">
+                 <v-alert v-if="generationError && !isGenerating" type="error"  class="mb-3">
                     {{ generationError }}
                  </v-alert>
                  <div v-if="generatedCharacter && !isGenerating">
@@ -175,7 +170,7 @@
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
-          <v-btn color="grey darken-1" text @click="closeGenerateDialog" :disabled="isGenerating">
+          <v-btn variant="text" @click="closeGenerateDialog" :disabled="isGenerating">
             Fermer
           </v-btn>
           <v-btn
@@ -187,7 +182,6 @@
             Générer
           </v-btn>
         </v-card-actions>
-      </div> <!-- Fin de .character-dialog-content-overlay -->
     </v-card>
   </v-dialog>
 </template>
@@ -201,8 +195,6 @@ import {
   VDialog, VCard, VCardTitle, VCardText, VTextarea, VCardActions, VAlert,
   VProgressLinear, VSelect, VTextField
 } from 'vuetify/components';
-import CharacterBackgroundURL from '@/assets/character2.svg';
-
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
 });
@@ -237,20 +229,6 @@ const {
   prepareOpen,
 } = useCharacterGeneration(showSnackbar);
 
-const characterBackgroundImageStyle = computed(() => ({
-  backgroundImage: `url(${CharacterBackgroundURL})`,
-  opacity: 0.060,
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  zIndex: 0,
-  backgroundSize: 'cover',
-  backgroundPosition: 'center center',
-  pointerEvents: 'none',
-}));
-
 const closeGenerateDialog = () => {
   isOpen.value = false;
 };
@@ -267,10 +245,3 @@ watch(() => props.modelValue, (open) => {
 });
 </script>
 
-<style scoped>
-.character-dialog-content-overlay {
-  position: relative;
-  z-index: 1;
-  background-color: transparent;
-}
-</style>

@@ -3,9 +3,16 @@ from typing import Dict, Any # Ajout de Any
 
 from fastapi import APIRouter, File, UploadFile, HTTPException, Depends, Request # Ajout de Request
 
-from backend.ai_services.factory import create_adapter # Correction: Importer create_adapter
+from sqlalchemy.orm import Session
+
 from backend.ai_services.ai_adapter import AIAdapter
 from backend.ai_services.base import AIProviderError, GenerationRequest
+from backend.database import get_db
+from backend.provider_resolver import (
+    ProviderConfigurationError,
+    create_resolved_adapter,
+    list_provider_catalog,
+)
 from backend.utils.text_extractor import extract_text_from_file
 from backend.config import Settings, get_settings # Pour accéder aux clés API etc.
 
@@ -19,41 +26,40 @@ logger = logging.getLogger(__name__)
 # Dépendance pour obtenir le service IA configuré
 # Note: Ceci suppose que la configuration (provider, api_key) est globale pour l'instant.
 # Si la sélection du provider est dynamique par requête, il faudra ajuster.
-async def get_configured_ai_service(settings: Settings = Depends(get_settings)) -> AIAdapter:
-    """Dependency to get the configured AI service based on settings."""
-    # Pour l'instant, on prend le premier provider configuré ou un provider par défaut.
-    # Idéalement, la configuration indiquerait quel provider utiliser pour cette tâche
-    # ou le client pourrait le spécifier. Simplifions pour le moment.
-    default_provider = "gemini" # Ou lire depuis settings si défini
+async def get_configured_ai_service(
+    settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
+) -> AIAdapter:
+    """Dependency to get the configured AI service.
 
-    # Récupérer la clé API correspondante depuis les settings
-    api_key = None
-    if default_provider == "gemini" and settings.gemini_api_key:
-        api_key = settings.gemini_api_key
-    elif default_provider == "mistral" and settings.mistral_api_key:
-        api_key = settings.mistral_api_key
-    elif default_provider == "openrouter" and settings.openrouter_api_key:
-        api_key = settings.openrouter_api_key
-    # Ajouter d'autres providers si nécessaire
-
-    if not api_key:
-        logger.error(f"API key for default provider '{default_provider}' not found in settings.")
-        raise HTTPException(status_code=500, detail=f"API key for default AI provider '{default_provider}' is not configured.")
+    Premier fournisseur utilisable du catalogue : natifs avec une clé
+    (base ou .env) d'abord, puis fournisseurs personnalisés configurés
+    (clé présente, ou serveur local sans clé requise).
+    """
+    catalog = list_provider_catalog(db, settings_fallback=settings)
+    chosen = next((entry for entry in catalog if entry.configured), None)
+    if chosen is None:
+        logger.error("Aucun fournisseur IA configuré pour l'analyse de style.")
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Aucun fournisseur IA configuré : renseignez une clé dans "
+                "l'onglet Configuration (fournisseur natif ou personnalisé)."
+            ),
+        )
 
     try:
-        # Utiliser la fonction create_adapter importée
-        # On ne spécifie pas de modèle ici, l'adaptateur utilisera son défaut si nécessaire
-        ai_service = create_adapter(provider=default_provider, api_key=api_key, model=None)
-        if not ai_service:
-            # create_adapter lève une ValueError si le provider n'est pas supporté
-            # Ce cas ne devrait pas arriver si la clé API existe
-             raise HTTPException(status_code=500, detail=f"Failed to create AI service adapter for '{default_provider}'.")
+        ai_service, _resolved = create_resolved_adapter(
+            db, chosen.value, model=None, settings_fallback=settings
+        )
         return ai_service
+    except ProviderConfigurationError as e:
+        raise HTTPException(status_code=500, detail=str(e))
     except ValueError as e:
-        logger.error(f"Configuration error for AI service {default_provider}: {e}")
+        logger.error(f"Configuration error for AI service {chosen.value}: {e}")
         raise HTTPException(status_code=500, detail=f"Configuration error for AI service: {e}")
     except Exception as e:
-        logger.error(f"Failed to initialize AI service {default_provider}: {e}", exc_info=True)
+        logger.error(f"Failed to initialize AI service {chosen.value}: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail="Failed to initialize AI service.")
 
 

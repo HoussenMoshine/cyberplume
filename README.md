@@ -2,254 +2,209 @@
 
 ![CyberPlume Logo](./docs/assets/logo.svg)
 
-CyberPlume est une application d'aide à l'écriture conçue pour fonctionner localement sur votre machine. Elle vise à fournir aux écrivains une interface moderne et des outils d'assistance basés sur l'IA pour faciliter le processus de création, d'organisation et de révision de leurs œuvres.
+CyberPlume est une application d'aide à l'écriture **locale et mono-utilisateur** : un éditeur de texte riche (TipTap) pour écrire projets et chapitres, assisté par des modèles d'IA configurables (génération, idées de scènes, personnages, résumé, analyse de style). Tout tourne sur votre machine (`127.0.0.1`) : base SQLite locale, vos textes et vos clés API restent chez vous.
 
 ## Table des Matières
 
 - [Fonctionnalités Clés](#fonctionnalités-clés)
-- [Technologies Utilisées](#technologies-utilisées)
-- [Lancement Facile avec Docker (Recommandé)](#lancement-facile-avec-docker-recommandé)
-- [Prérequis (Pour Installation Manuelle)](#prérequis-pour-installation-manuelle)
-- [Installation Manuelle (Pour Développeurs)](#installation-manuelle-pour-développeurs)
-- [Lancement Manuel de l'Application](#lancement-manuel-de-lapplication)
-- [Dépannage (Troubleshooting)](#dépannage-troubleshooting)
-- [Structure du Projet (Aperçu)](#structure-du-projet-aperçu)
+- [Prérequis](#prérequis)
+- [Installation manuelle (recommandée)](#installation-manuelle-recommandée)
+- [Premier démarrage](#premier-démarrage)
+- [Lancement au quotidien](#lancement-au-quotidien)
+- [Docker (alternative)](#docker-alternative)
+- [Sécurité](#sécurité)
+- [Dépannage](#dépannage)
+- [Développement](#développement)
+- [Structure du projet](#structure-du-projet)
 - [Soutenir CyberPlume](#soutenir-cyberplume)
 
 ## Fonctionnalités Clés
 
-CyberPlume offre une suite d'outils intégrés pour accompagner les écrivains à chaque étape de leur processus créatif :
+* **Éditeur de texte riche** (TipTap/Vuetify) : projets, chapitres, sauvegarde automatique et manuelle (`Ctrl+S`), thèmes clair/sombre.
+* **Assistance IA contextuelle** : *Continuer*, *Dialogue*, *Reformuler*, *Raccourcir*, *Développer* (générations bornées en longueur, annulables), **idées de scènes complètes** (1 à 3 scènes rédigées, avec bouton d'arrêt), génération de fiches personnages.
+* **Gestion de projet** : projets → chapitres → scènes, fiches personnages liées aux projets.
+* **Fournisseurs IA flexibles** :
+  * natifs : Google Gemini, Mistral AI, OpenRouter (SDK officiels `google-genai` / `mistralai`, OpenRouter en HTTP compatible) ;
+  * **personnalisés sans code** : tout service exposant une API compatible OpenAI (`/v1/chat/completions`) — raccourcis intégrés pour OpenAI, DeepSeek, Groq, Together, xAI, Ollama/LM Studio/vLLM en local — à ajouter dans l'onglet **Configuration**, avec bouton *Tester* (listing des modèles en un clic). Voir [`docs/ajout-fournisseur-ia.md`](docs/ajout-fournisseur-ia.md) pour ajouter un fournisseur *natif* (avec code).
+* **Clés API saisissables dans l'interface** (onglet Configuration), stockées chiffrées dans la base locale, ou pré-remplies via `backend/.env`.
+* **Analyse et synthèse** : résumé de chapitre en un clic, analyse de style, analyse de contenu (NLP spaCy, optionnel).
+* **Exports** chapitre ou projet entier : DOCX, PDF, TXT, EPUB, ODT, Markdown.
 
-*   **Interface d'Écriture Intuitive :**
-    *   **Éditeur de Texte Riche :** Basé sur TipTap, offrant une expérience d'édition WYSIWYG fluide et complète.
-    *   **Sauvegarde Fiable :** Mécanismes de sauvegarde automatique et manuelle pour ne jamais perdre votre travail.
-*   **Assistance IA Contextuelle :**
-    *   **Génération de Texte :** Des fonctionnalités comme "Continuer", "Suggérer un dialogue" pour surmonter le syndrome de la page blanche.
-    *   **Manipulation de Texte :** Outils pour "Reformuler", "Raccourcir", ou "Étendre" des passages existants.
-    *   **Aide Spécifique (Refondue) :** Profitez d'outils améliorés pour la génération de personnages et d'idées de scènes, offrant des suggestions plus riches et contextuelles.
-*   **Gestion de Projet d'Écriture Avancée :**
-    *   **Organisation Structurée :** Gérez vos écrits de manière hiérarchique avec des Projets, Chapitres, et Scènes (création, lecture, mise à jour, suppression, et ordonnancement facile).
-    *   **Métadonnées :** Attribuez des informations détaillées (métadonnées) à vos chapitres et scènes pour une meilleure organisation.
-    *   **Gestion des Personnages :** Un module dédié pour créer et gérer des fiches personnages détaillées (descriptions, traits, historique, etc.) et les lier à vos projets.
-*   **Intégration IA Configurable et Flexible :**
-    *   **Support Multi-Fournisseurs :** Connectez-vous à différents modèles d'IA via Gemini, Mistral, OpenRouter, et d'autres à venir, grâce à une architecture modulaire. Pour ajouter un fournisseur selon les normes actuelles du projet, voir [`docs/ajout-fournisseur-ia.md`](docs/ajout-fournisseur-ia.md).
-    *   **Sélection Dynamique :** Choisissez facilement le fournisseur et le modèle IA que vous souhaitez utiliser via l'interface.
-    *   **Personnalisation :** Ajustez les paramètres de l'IA (comme la température, la longueur maximale) et guidez le style de génération.
-    *   **Gestion des Clés API Intégrée :** Configurez et gérez vos clés API pour les différents fournisseurs d'IA directement depuis l'interface de l'application, offrant une alternative sécurisée au stockage dans des fichiers `.env`.
-*   **Outils d'Analyse et de Synthèse Intégrés :**
-    *   **Génération de Résumé de Chapitre :** Obtenez un résumé concis et pertinent de n'importe quel chapitre en un seul clic, idéal pour avoir une vue d'ensemble rapide.
-    *   **Analyse de Contenu Assistée par IA :** Obtenez des suggestions pertinentes pour améliorer la qualité et le style de vos chapitres.
-    *   **Analyse de Cohérence du Projet :** (Fonctionnalité en cours d'amélioration) Vérifiez la cohérence globale de votre œuvre grâce à des outils basés sur le NLP.
-*   **Export et Partage Faciles (Fonctionnels !) :**
-    *   **Formats Multiples :** Exportez votre travail aux formats DOCX, PDF, TXT, EPUB, ODT, et Markdown.
-    *   **Niveaux d'Export :** Exportez un chapitre spécifique ou l'intégralité d'un projet.
-*   **Stabilité et Fiabilité Accrues :** Profitez d'une expérience plus fluide grâce à de nombreuses corrections de bugs et améliorations de la stabilité générale de l'application.
+## Prérequis
 
----
+* **Git**
+* **Python 3.11** recommandé (3.10+ fonctionne) — la CI utilise 3.11.
+* **Node.js 20 LTS** et npm.
+* Outils usuels : `curl`, `openssl` (génération de clés), `tmux` (optionnel, pour `./lancer.sh --tmux`).
 
-## Technologies Utilisées
+> ⚠️ Première installation uniquement : `pip install`, `npm install` et le téléchargement optionnel du modèle spaCy français représentent plusieurs dizaines à centaines de Mo selon votre connexion.
 
-*   **Backend :**
-    *   Python 3.11+
-    *   FastAPI (Framework Web)
-    *   SQLAlchemy (ORM)
-    *   SQLite (Base de données)
-    *   Pydantic (Validation de données)
-*   **Frontend :**
-    *   Vue.js 3 (Composition API)
-    *   Vuetify 3 (Bibliothèque UI Material Design)
-    *   TipTap 2 (Éditeur de texte riche)
-    *   Vite (Outil de build)
-    *   Axios (Client HTTP)
-*   **IA :**
-    *   Bibliothèques clientes spécifiques : `google-generativeai`, `mistralai`, `openai` (pour OpenRouter).
-    *   spaCy (pour l'analyse de texte NLP)
-*   **Déploiement & Environnement :**
-    *   Docker
-    *   Docker Compose
+## Installation manuelle (recommandée)
 
----
+À la racine du dépôt cloné — **toutes les commandes ci-dessous se lancent depuis ce dossier**, sauf mention contraire. En particulier l'environnement virtuel Python se crée **à la racine** (`./venv`) : c'est ce qu'attendent `lancer.sh` et le `Makefile`.
 
-## Lancement Facile avec Docker (Recommandé)
+```bash
+git clone https://github.com/HoussenMoshine/cyberplume.git
+# Alternative SSH (contributeurs) : git clone git@github.com:HoussenMoshine/cyberplume.git
+cd cyberplume
+```
 
-La méthode la plus simple et recommandée pour lancer CyberPlume est d'utiliser Docker et Docker Compose. Cela évite d'avoir à installer manuellement Python, Node.js et toutes les dépendances sur votre système.
+### 1. Backend (FastAPI)
 
-**Prérequis pour Docker :**
+```bash
+python3 -m venv venv
+source venv/bin/activate            # Linux/macOS — Windows : venv\Scripts\activate
+pip install -r backend/requirements.txt
 
-*   **Docker Desktop** (pour Windows et macOS) ou **Docker Engine & Docker Compose** (pour Linux) installés et fonctionnels.
-    *   **Vérification :** Ouvrez un terminal et tapez `docker --version` et `docker-compose --version` (ou `docker compose version` pour les versions plus récentes de Docker Desktop).
-    *   **Installation :** Suivez les instructions officielles sur le [site de Docker](https://docs.docker.com/get-docker/).
+cp backend/.env.example backend/.env
+```
 
-**Étapes de Lancement avec Docker :**
+Éditez ensuite `backend/.env` :
 
-1.  **Cloner le dépôt (si ce n'est pas déjà fait) :**
-    ```bash
-    git clone https://github.com/HoussenMoshine/CyberPlume.git # Remplacez par l'URL réelle si différente
-    cd CyberPlume
-    ```
+| Variable | Valeur |
+|---|---|
+| `API_KEY` | **Requise.** Votre mot de passe d'accès à l'application : `openssl rand -hex 32` |
+| `CYBERPLUME_FERNET_KEY` | **Fortement recommandée** (voir Sécurité) : `venv/bin/python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
+| `GEMINI_API_KEY`, `MISTRAL_API_KEY`, `OPENROUTER_API_KEY` | Optionnel : pré-remplissage des fournisseurs natifs. Vous pouvez les laisser vides et les saisir plus tard dans l'onglet Configuration de l'app. |
 
-2.  **Configuration des Variables d'Environnement :**
-    CyberPlume nécessite des clés API pour accéder aux services d'IA. Vous pouvez les configurer de deux manières :
-    *   **Via l'interface de l'application (Recommandé pour la simplicité) :** Une fois l'application lancée, vous pourrez entrer vos clés API directement dans la section de configuration.
-    *   **Via un fichier `.env` (Optionnel, pour un pré-remplissage) :**
-        1.  À la racine du projet cloné (`CyberPlume/`), créez un fichier nommé `.env`.
-        2.  Vous pouvez copier le contenu de [`backend/.env.example`](backend/.env.example:0) et/ou [`frontend/.env.example`](frontend/.env.example:0) comme base, mais pour Docker, seules les clés API des services IA sont typiquement nécessaires dans ce fichier `.env` racine si vous souhaitez les pré-configurer.
-            ```env
-            # Exemple de contenu pour CyberPlume/.env (optionnel)
-            GEMINI_API_KEY=VOTRE_CLE_API_GEMINI_ICI
-            MISTRAL_API_KEY=VOTRE_CLE_API_MISTRAL_ICI
-            OPENROUTER_API_KEY=VOTRE_CLE_API_OPENROUTER_ICI
-            # La variable API_KEY pour la communication interne est gérée par docker-compose.yml
-            ```
-        *Note : La clé `API_KEY` pour la communication interne entre le frontend et le backend est déjà définie dans le fichier [`docker-compose.yml`](docker-compose.yml:0) et n'a pas besoin d'être ajoutée au fichier `.env` racine pour le lancement avec Docker, sauf si vous souhaitez la surcharger.*
+```bash
+chmod 600 backend/.env              # elle contient vos secrets
+```
 
-3.  **Lancer les conteneurs Docker :**
-    Ouvrez un terminal à la racine du projet (`CyberPlume/`) et exécutez :
-    ```bash
-    docker-compose up -d --build
-    ```
-    *   `--build` : Reconstruit les images si elles n'existent pas ou si les Dockerfiles ont changé.
-    *   `-d` : Lance les conteneurs en mode détaché (en arrière-plan).
+La base SQLite `instance/cyberplume.db` est créée **automatiquement au premier démarrage** — rien d'autre à faire pour une installation neuve. (Alembic ne sert que pour migrer une base *existante* : `venv/bin/alembic -c backend/alembic.ini upgrade head`.)
 
-4.  **Accéder à CyberPlume :**
-    Une fois les conteneurs démarrés (cela peut prendre quelques minutes la première fois), ouvrez votre navigateur web et allez à l'adresse :
-    [http://localhost:5173](http://localhost:5173) (ou le port sur lequel Vite est configuré pour s'exposer via Docker, vérifiez les logs de `docker-compose up` si besoin).
+Optionnel, uniquement pour l'analyse NLP (spaCy) :
 
-5.  **Arrêter les conteneurs :**
-    Pour arrêter l'application, retournez dans votre terminal à la racine du projet et exécutez :
-    ```bash
-    docker-compose down
-    ```
+```bash
+venv/bin/python -m spacy download fr_core_news_sm   # quelques dizaines de Mo
+```
 
----
+Sans ce modèle, l'application fonctionne normalement ; seule l'analyse de contenu NLP est indisponible.
 
-## Prérequis (Pour Installation Manuelle)
+### 2. Frontend (Vue 3 / Vite)
 
-Cette section concerne l'installation manuelle, qui est plus complexe et généralement recommandée uniquement pour les développeurs souhaitant contribuer au code. **Pour une utilisation standard, veuillez privilégier la méthode Docker ci-dessus.**
+```bash
+cp frontend/.env.example frontend/.env   # VITE_API_URL=/api : le proxy Vite relaie /api vers le backend, aucun secret côté frontend
+cd frontend && npm install && cd ..
+```
 
-1.  **Git :** (Voir [Installation de Git](#installation-de-git) plus bas si besoin)
-2.  **Python :** Version 3.11 ou plus récent. (Voir [Installation de Python](#installation-de-python))
-3.  **Node.js et npm :** Node.js 18.x ou 20.x (LTS recommandé). npm est inclus. (Voir [Installation de Node.js et npm](#installation-de-nodejs-et-npm))
+## Premier démarrage
 
----
+```bash
+./lancer.sh
+```
 
-## Installation Manuelle (Pour Développeurs)
+Le script vérifie l'environnement (venv, `node_modules`, `backend/.env`, ports libres), démarre le backend sur `127.0.0.1:8080`, attend sa réponse réelle (`GET /status`), puis lance le frontend. Ouvrez ensuite <http://127.0.0.1:5173/> :
 
-Suivez ces étapes si vous ne souhaitez pas utiliser Docker.
+1. **Connexion** : saisissez la `API_KEY` de votre `backend/.env` — **ou** cliquez *« Continuer en invité »* pour un usage local sans clé (voir Sécurité : l'invité a un accès complet, réservé au poste local).
+2. **Onglet Configuration** : ajoutez vos clés de fournisseurs natifs, ou *Ajouter un fournisseur* pour un service personnalisé (raccourci → clé → **Tester**). Sans aucun fournisseur configuré, l'édition fonctionne mais les boutons IA répondent une erreur explicite.
+3. Créez un projet et un chapitre, puis utilisez la barre d'outils IA dans l'éditeur (fournisseur/modèle sélectionnables, modèle par défaut = premier modèle du fournisseur).
 
-1.  **Cloner le dépôt :**
-    <a id="installation-de-git"></a>
-    Ouvrez votre terminal, naviguez vers le répertoire où vous souhaitez cloner le projet, et exécutez :
-    ```bash
-    git clone https://github.com/HoussenMoshine/CyberPlume.git # Remplacez par l'URL réelle si différente
-    cd CyberPlume
-    ```
+## Lancement au quotidien
 
-2.  **Installation du Backend (Serveur API) :**
-    <a id="installation-de-python"></a>
-    *   **Naviguez vers le dossier backend :** `cd backend`
-    *   **Créez et activez un environnement virtuel Python :**
-        *   Linux/macOS : `python3 -m venv venv && source venv/bin/activate`
-        *   Windows : `python -m venv venv && .\venv\Scripts\activate`
-    *   **Installez les dépendances Python :** `pip install -r requirements.txt`
-    *   **Configurez les variables d'environnement du backend :**
-        1.  Copiez `cp .env.example .env` (ou `copy .env.example .env` sur Windows).
-        2.  Modifiez `backend/.env` pour ajouter vos clés API (Gemini, Mistral, OpenRouter) et une `API_KEY` pour CyberPlume (chaîne aléatoire sécurisée).
-
-3.  **Installation du Frontend (Interface Utilisateur) :**
-    <a id="installation-de-nodejs-et-npm"></a>
-    *   **Naviguez vers le dossier frontend :** `cd ../frontend` (depuis `backend/`) ou `cd frontend` (depuis la racine).
-    *   **Installez les dépendances Node.js :** `npm install`
-    *   **Configurez les variables d'environnement du frontend :**
-        1.  Copiez `cp .env.example .env` (ou `copy .env.example .env` sur Windows).
-        2.  Modifiez `frontend/.env` :
-            *   `VITE_API_URL=/api` : le proxy Vite relaie `/api` vers le backend (aucun secret dans le bundle).
-            *   L'authentification se fait au premier lancement : l'application demande la `API_KEY` de `backend/.env`, puis le serveur pose un cookie de session `HttpOnly`.
-
----
-
-## Lancement Rapide (script unique)
-
-Après l'installation (venv backend + `node_modules` frontend déjà en place), une seule commande démarre tout :
+Après l'installation (§1-2, une seule fois) :
 
 ```bash
 ./lancer.sh            # backend + frontend dans le même terminal (Ctrl-C arrête tout)
-./lancer.sh --tmux     # session tmux "cyberplume" (détachable : Ctrl-b puis d)
+./lancer.sh --tmux     # session tmux « cyberplume » (détachable : Ctrl-b puis d)
 ./lancer.sh --stop     # arrête ce qui a été lancé
 # Équivalents Makefile : make demarrer / make demarrer-tmux / make arreter
 ```
 
-Le script vérifie l'environnement (venv, `node_modules`, `.env`, ports libres), attend la réponse réelle du backend (`GET /status`) avant de lancer le frontend, lie tout à `127.0.0.1` uniquement et journalise le backend dans `logs/backend.log`. Ouvrez ensuite <http://127.0.0.1:5173/> et saisissez la clé API au premier lancement.
+Ports surchargeables : `CYBERPLUME_BACKEND_PORT` (8080), `CYBERPLUME_FRONTEND_PORT` (5173). Backend journalisé dans `logs/backend.log`.
 
-## Lancement Manuel de l'Application
+**Lancement manuel (développement, 2 terminaux depuis la racine)** :
 
-1.  **Démarrez le Backend :**
-    *   Ouvrez un terminal, naviguez vers `backend/`, activez l'environnement virtuel.
-    *   Lancez : `uvicorn backend.main:app --reload --port 8080`
-
-2.  **Démarrez le Frontend :**
-    *   Ouvrez un **nouveau** terminal, naviguez vers `frontend/`.
-    *   Lancez : `npm run dev`
-    *   L'application devrait être accessible sur l'URL affichée (généralement [http://localhost:5173](http://localhost:5173)).
-
----
-
-## Dépannage (Troubleshooting)
-
-*   **Problèmes de port :** Si le port 8080 (backend) ou 5173 (frontend) est déjà utilisé, vous devrez peut-être arrêter l'application qui l'utilise ou configurer CyberPlume pour utiliser des ports différents (plus avancé).
-*   **Erreurs de proxy Vite :** Assurez-vous que `VITE_API_URL` dans `frontend/.env` pointe correctement vers votre backend et que le proxy dans [`frontend/vite.config.js`](frontend/vite.config.js:0) est bien configuré si vous avez modifié les ports par défaut.
-*   **Problèmes avec l'environnement virtuel Python :** Assurez-vous qu'il est bien activé avant de lancer le backend ou d'installer des dépendances.
-*   **Erreurs Docker :** Consultez les logs des conteneurs avec `docker-compose logs backend` ou `docker-compose logs frontend` pour identifier les problèmes. Assurez-vous que Docker Desktop (ou Docker Engine) est en cours d'exécution.
-*   **Clés API :** Si les fonctionnalités IA ne marchent pas, vérifiez que vos clés API sont correctement configurées (soit via l'interface, soit dans les fichiers `.env` pour l'installation manuelle, soit dans le `.env` racine pour le pré-remplissage Docker).
-
----
-
-## Structure du Projet (Aperçu)
-
-```
-CyberPlume/
-├── backend/            # API FastAPI (Python)
-│   ├── ai_services/    # Logique d'intégration des modèles IA
-│   ├── alembic/        # Migrations de la base de données
-│   ├── models/         # Modèles SQLAlchemy (persistance)
-│   ├── routers/        # Points d'entrée de l'API (routes)
-│   ├── schemas/        # Schémas Pydantic (validation, sérialisation)
-│   ├── services/       # Logique métier (exports, analyses, résumés)
-│   ├── tests/          # Tests pytest
-│   ├── .env.example    # Exemple de variables d'environnement backend
-│   ├── config.py       # Chargement de la configuration
-│   ├── crud_*.py       # Opérations CRUD sur la base de données
-│   ├── database.py     # Configuration SQLAlchemy et session DB
-│   ├── main.py         # Point d'entrée de l'application FastAPI
-│   ├── security.py     # Authentification (clé API / cookie de session)
-│   └── requirements.txt # Dépendances Python
-├── frontend/           # Application Vue.js 3 (JavaScript/Vue)
-│   ├── src/
-│   │   ├── assets/     # Icônes, images
-│   │   ├── components/ # Composants Vue réutilisables
-│   │   ├── composables/# Logique réutilisable (Composition API)
-│   │   ├── plugins/    # Configuration des plugins (Vuetify)
-│   │   ├── App.vue     # Composant racine de l'application
-│   │   ├── main.js     # Point d'entrée de l'application Vue
-│   │   └── config.js   # Configuration front-end
-│   ├── .env.example    # Exemple de variables d'environnement frontend
-│   ├── index.html      # Fichier HTML principal
-│   ├── package.json    # Dépendances Node.js et scripts npm
-│   └── vite.config.js  # Configuration de Vite (build, proxy dev)
-├── instance/           # Données d'instance (ex: base de données SQLite)
-│   └── cyberplume.db   # Fichier de base de données SQLite (créé au premier lancement)
-├── docs/               # Documentation additionnelle
-├── .gitignore          # Fichiers et dossiers ignorés par Git
-├── docker-compose.yml  # Configuration pour Docker Compose
-├── Dockerfile.backend  # Instructions pour construire l'image Docker du backend
-├── Dockerfile.frontend-dev # Instructions pour construire l'image Docker du frontend (dev)
-└── README.md           # Ce fichier
+```bash
+venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8080   # terminal 1 (ajouter --reload pour le hot-reload)
+npm --prefix frontend run dev                                    # terminal 2
 ```
 
----
+## Docker (alternative)
+
+Pour Windows/macOS (Docker Desktop) ou si vous ne voulez pas installer Python/Node localement. **Ce n'est pas le chemin testé par la CI** : la voie manuelle ci-dessus (via `./lancer.sh`) est la référence.
+
+```bash
+cp backend/.env.example backend/.env    # renseigner API_KEY (+ CYBERPLUME_FERNET_KEY) — requis par docker-compose
+cp frontend/.env.example frontend/.env  # requis aussi par docker-compose
+docker compose up -d --build
+```
+
+- Application : <http://127.0.0.1:5173/> ; backend lié à `127.0.0.1:8080` uniquement.
+- Le premier build télécharge images + modèle spaCy `fr_core_news_sm` (consommation de données importante).
+- Il n'y a **pas** de `.env` à la racine pour Docker : le compose lit `backend/.env` et `frontend/.env`.
+- Logs : `docker compose logs backend` · Arrêt : `docker compose down`.
+
+## Sécurité
+
+CyberPlume est pensé pour un **usage local mono-utilisateur** (`127.0.0.1` uniquement, dans `lancer.sh` comme dans docker-compose) :
+
+- **Authentification** : la `API_KEY` de `backend/.env` est échangée contre un cookie de session `HttpOnly` (`SameSite=Strict`, 30 jours) ; aucun secret n'est présent dans le bundle frontend. Changer la `API_KEY` invalide les sessions en cours, pas les données.
+- **Mode invité** (`CYBERPLUME_ALLOW_GUEST`, défaut `true`) : accès complet sans la clé, acceptable *uniquement* sur votre machine locale. **Si l'application est exposée au-delà de `127.0.0.1`, mettez `CYBERPLUME_ALLOW_GUEST=false`, sinon n'importe qui pourrait lire vos textes et configurer vos fournisseurs.**
+- `CYBERPLUME_COOKIE_SECURE=true` uniquement derrière HTTPS (sinon, la connexion est impossible en HTTP local).
+- **Clé Fernet** (`CYBERPLUME_FERNET_KEY`) : elle chiffre les clés de fournisseurs stockées en base. Générez-la une fois, conservez-la, **ne la changez jamais** au risque de rendre les clés enregistrées illisibles. Sans elle, une clé temporaire est générée à chaque démarrage (avertissement dans les logs) et perdue au redémarrage suivant.
+- **Jamais dans Git** : `.env` (racine, `backend/`, `frontend/`), la base `instance/*.db` et les logs sont ignorés par `.gitignore` — vérifiez avec `git status` avant tout commit. `chmod 600` sur `backend/.env` et les fichiers de `instance/` est recommandé.
+- Si une clé API (fournisseur ou autre) se retrouve dans un dépôt, un commit ou un partage : **révoquez-la/régénérez-la immédiatement chez le fournisseur** — supprimer le fichier après coup ne suffit pas, l'historique Git conserve l'ancienne valeur.
+- La base `instance/cyberplume.db` contient vos textes **et** vos clés chiffrées : sauvegardez-la comme un fichier sensible.
+
+## Dépannage
+
+| Symptôme | Piste |
+|---|---|
+| `lancer.sh` : « environnement virtuel introuvable » | Le venv doit être à la racine : `python3 -m venv venv` puis `pip install -r backend/requirements.txt` (voir §1) |
+| `lancer.sh` : « `backend/.env` absent » / backend qui ne démarre pas | `cp backend/.env.example backend/.env` et renseignez `API_KEY` (le backend refuse de démarrer sans) ; détails dans `logs/backend.log` |
+| Port 8080 ou 5173 déjà utilisé | `./lancer.sh --stop`, ou autre instance en cours ; ou `CYBERPLUME_BACKEND_PORT=` / `CYBERPLUME_FRONTEND_PORT=` |
+| Connexion refusée (`API_KEY` incorrecte) | La clé est celle de `backend/.env` du backend **réellement lancé** (racine du projet) ; pensez au mode invité en local |
+| Bouton « Continuer en invité » absent | `CYBERPLUME_ALLOW_GUEST=false` dans `backend/.env` |
+| Avertissement « clé Fernet temporaire » au démarrage | Définissez `CYBERPLUME_FERNET_KEY` **avant** de saisir des clés dans l'interface, sinon elles seront perdues au redémarrage |
+| IA en erreur 401/404/502 | Onglet Configuration → *Tester* le fournisseur ; vérifiez la clé et que le modèle existe dans le listing du fournisseur ; pour un fournisseur local (Ollama…), le serveur doit tourner sur cette machine |
+| Analyse NLP indisponible | Modèle spaCy absent : `venv/bin/python -m spacy download fr_core_news_sm` (optionnel) |
+| Page blanche / erreurs API | Backend joignable ? `curl http://127.0.0.1:8080/status` ; le proxy Vite cible `127.0.0.1:8080` (`VITE_PROXY_API_TARGET_URL` uniquement pour Docker) |
+| Docker : `env_file ... not found` | Créez `backend/.env` **et** `frontend/.env` depuis les `.env.example` avant `docker compose up` |
+
+## Développement
+
+```bash
+make test    # pytest backend/tests (hors-ligne : aucun appel réel aux fournisseurs)
+make lint    # ESLint frontend (0 erreur attendu ; warnings = code mort préexistant)
+make build   # build production frontend
+make help    # toutes les cibles
+```
+
+La CI (`.github/workflows/ci.yml`, à chaque push/pull-request) exécute tests backend (Python 3.11, `API_KEY` de test factice) + lint/build frontend (Node 20). Pour ajouter un fournisseur IA natif, suivez [`docs/ajout-fournisseur-ia.md`](docs/ajout-fournisseur-ia.md) (adaptateur + `prompt_builder` unique + erreurs normalisées + tests mockés) ; un fournisseur compatible OpenAI n'exige **aucun code** (onglet Configuration).
+
+## Structure du projet
+
+```
+cyberplume/
+├── backend/                 # API FastAPI (Python)
+│   ├── ai_services/         # adaptateurs fournisseurs (Gemini, Mistral, OpenRouter, générique OpenAI-compatible) + prompt_builder
+│   ├── alembic/             # migrations de la base existante
+│   ├── models/ schemas/     # SQLAlchemy / Pydantic
+│   ├── routers/ services/   # routes API / logique métier (exports, résumé, analyse)
+│   ├── tests/               # pytest (hors-ligne, providers mockés)
+│   ├── config.py            # settings (backend/.env)
+│   ├── security.py          # auth clé API / cookie de session / mode invité
+│   ├── provider_resolver.py # résolution unique des fournisseurs (natifs + personnalisés)
+│   └── main.py              # point d'entrée — create_all au démarrage, DB auto-créée
+├── frontend/                # Vue 3 + Vuetify 3 + TipTap
+│   └── src/
+│       ├── api/             # client HTTP unique (/api, cookie de session)
+│       ├── components/      # éditeur, projets, personnages, dialogues IA, Configuration
+│       ├── composables/     # useProviders (catalogue fournisseurs), useTiptapEditor, etc.
+│       └── plugins/         # Vuetify (thèmes clair/sombre)
+├── instance/                # cyberplume.db (créée au 1er lancement, jamais versionnée)
+├── docs/                    # guide contributeur (ajout de fournisseur IA), logo
+├── lancer.sh                # lancement local en une commande (+ --tmux / --stop)
+├── Makefile                 # demarrer / test / lint / build…
+├── docker-compose.yml       # alternative Docker (dev)
+└── README.md
+```
 
 ## Soutenir CyberPlume
 
 Si vous appréciez CyberPlume ou que vous me suivez sur ma chaîne Youtube dédiée à l'IA et que vous souhaitez me soutenir, vous pouvez le faire via Patreon. Votre soutien est grandement apprécié !
 
 [![Soutenir sur Patreon](https://img.shields.io/badge/Patreon-F96854?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/houssenmoshine)
+
+Licence Apache-2.0 (voir [`LICENSE`](LICENSE)).

@@ -154,6 +154,58 @@ class ApiKeyRead(ApiKeyBase):
     has_key_set: bool = Field(..., description="Indique si une clé est configurée pour ce fournisseur")
 
 
+# --- Fournisseurs personnalisés (OpenAI-compatibles) -----------------------
+# L'identifiant (provider_id) est le slug utilisé par les sélecteurs IA :
+# il doit donc être unique et ne pas entrer en collision avec un
+# fournisseur natif (gemini, mistral, openrouter). La clé n'est jamais
+# renvoyée en lecture : seul ``has_key_set`` est exposé.
+
+class CustomProviderCreate(BaseModel):
+    provider_id: str = Field(..., description="Identifiant technique, ex: ollama, deepseek, mon-gateway")
+    display_name: str = Field(..., description="Nom affiché, ex: Ollama (local)")
+    base_url: str = Field(..., description="URL de base, ex: https://api.deepseek.com/v1 ou http://127.0.0.1:11434/v1")
+    api_key: Optional[str] = Field(None, description="Clé API en clair ; vide/absent = aucune clé (serveur local)")
+    default_model: Optional[str] = Field(None, description="Modèle par défaut si l'interface n'en sélectionne aucun")
+    requires_api_key: bool = Field(True, description="Faux pour un serveur local sans clé")
+
+
+class CustomProviderUpdate(BaseModel):
+    display_name: Optional[str] = None
+    base_url: Optional[str] = None
+    # None ou chaîne vide = conserver la clé actuelle. Pour retirer la
+    # clé d'un fournisseur existant, supprimer puis recréer le fournisseur.
+    api_key: Optional[str] = None
+    default_model: Optional[str] = None
+    requires_api_key: Optional[bool] = None
+
+
+class CustomProviderRead(BaseModel):
+    id: int
+    provider_id: str
+    display_name: str
+    base_url: str
+    default_model: Optional[str] = None
+    requires_api_key: bool = True
+    has_key_set: bool = Field(..., description="Indique si une clé est configurée")
+    is_custom: bool = True
+    kind: str = "openai-compatible"
+
+
+class ProviderCatalogEntry(BaseModel):
+    """Un fournisseur sélectionnable, natif ou personnalisé (GET /providers)."""
+
+    value: str = Field(..., description="Identifiant utilisé comme provider dans les appels IA")
+    title: str
+    description: str = ""
+    kind: str = Field(..., description="'native' ou 'openai-compatible'")
+    base_url: str = ""
+    has_key_set: bool = False
+    requires_api_key: bool = True
+    configured: bool = Field(..., description="Utilisable tel quel : clé présente, ou aucune clé requise")
+    default_model: Optional[str] = None
+    is_custom: bool = False
+
+
 # --- Génération de personnage ---------------------------------------------
 
 class CharacterGenerateRequest(BaseModel):
@@ -206,8 +258,10 @@ class SceneIdeaRequest(BaseModel):
     key_elements: List[str] = Field(default_factory=list, description="Éléments clés à inclure dans les idées de scènes")
     writing_style: Optional[str] = Field(None, description="Style d'écriture souhaité pour les idées")
     tone: Optional[str] = Field(None, description="Ton souhaité pour les idées de scènes")
-    number_of_ideas: int = Field(default=3, ge=1, le=10, description="Nombre d'idées de scènes à générer")
+    number_of_ideas: int = Field(default=3, ge=1, le=10, description="Nombre de scènes complètes à écrire")
     story_context: Optional[str] = Field(None, description="Contexte général de l'histoire pour aider à la génération")
+    scene_type: Optional[str] = Field(None, description="Type de scène souhaité (action, dialogue, introspection…)")
+    involved_characters: List[str] = Field(default_factory=list, description="Personnages à mettre en scène")
     temperature: Optional[float] = Field(default=0.7, ge=0.0, le=1.0, description="Température pour la génération IA")
 
 

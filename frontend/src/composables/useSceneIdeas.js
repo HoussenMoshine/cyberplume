@@ -6,6 +6,7 @@ export function useSceneIdeas() {
     const isLoading = ref(false);
     const generatedIdeas = ref([]);
     const error = ref(null);
+    const abortController = ref(null);
     // Correction: utiliser displaySnackbar et le renommer en showSnackbar pour l'appel local si souhaité,
     // ou utiliser directement displaySnackbar. Ici, nous allons le renommer pour minimiser les changements dans le reste du fichier.
     const { displaySnackbar: showSnackbar } = useSnackbar(); // Renommer displaySnackbar en showSnackbar localement
@@ -14,9 +15,11 @@ export function useSceneIdeas() {
         isLoading.value = true;
         generatedIdeas.value = [];
         error.value = null;
+        const controller = new AbortController();
+        abortController.value = controller;
 
         try {
-            const data = await ideasApi.generateSceneIdeas(requestData);
+            const data = await ideasApi.generateSceneIdeas(requestData, controller.signal);
 
             if (data && data.ideas) {
                 generatedIdeas.value = data.ideas;
@@ -27,6 +30,12 @@ export function useSceneIdeas() {
                 throw new Error("Réponse invalide du serveur pour la génération d'idées.");
             }
         } catch (err) {
+            if (err && err.name === 'AbortError') {
+                // Arrêt demandé par l'utilisateur : pas une erreur, juste un retour à l'état libre.
+                generatedIdeas.value = [];
+                showSnackbar('Génération arrêtée.', 'info');
+                return;
+            }
             console.error("Erreur lors de la génération d'idées de scènes:", err);
             let errorMessage = "Une erreur est survenue lors de la génération des idées.";
             if (err.response && err.response.data && err.response.data.detail) {
@@ -39,6 +48,16 @@ export function useSceneIdeas() {
             generatedIdeas.value = []; // S'assurer que les idées sont vides en cas d'erreur
         } finally {
             isLoading.value = false;
+            if (abortController.value === controller) {
+                abortController.value = null;
+            }
+        }
+    }
+
+    /** Arrête la génération en cours (requête HTTP abandonnée côté navigateur). */
+    function cancelGeneration() {
+        if (abortController.value) {
+            abortController.value.abort();
         }
     }
 
@@ -88,6 +107,7 @@ export function useSceneIdeas() {
         generatedIdeas,
         error,
         generateIdeas,
+        cancelGeneration,
         copyToClipboard,
     };
 }

@@ -28,7 +28,7 @@
       </v-card-text>
       <v-card-actions class="pa-4">
         <v-spacer></v-spacer>
-        <v-btn color="grey darken-1" variant="text" @click="$emit('close')" :disabled="loading">
+        <v-btn variant="text" @click="$emit('close')" :disabled="loading">
           Annuler
         </v-btn>
         <v-btn

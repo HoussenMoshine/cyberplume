@@ -5,7 +5,14 @@
     <!-- Vérification de la session en cours -->
     <v-container v-if="!authReady" class="fill-height" fluid>
       <v-row class="fill-height" align="center" justify="center">
-        <v-progress-circular indeterminate color="primary" />
+        <div class="text-center">
+          <v-avatar color="primary" size="64" class="mb-4">
+            <IconFeather size="32" color="white" />
+          </v-avatar>
+          <div class="text-h6 brand-title mb-1">CyberPlume</div>
+          <p class="text-body-2 text-medium-emphasis mb-4">Ouverture de votre atelier…</p>
+          <v-progress-circular indeterminate color="primary" />
+        </div>
       </v-row>
     </v-container>
 
@@ -15,30 +22,57 @@
     <template v-else>
     <!-- Masquer la barre d'app en mode sans distraction -->
     <!-- Ajout de elevation="0" pour un style plat -->
-    <v-app-bar app color="primary" density="compact" v-if="!isDistractionFree" elevation="0">
-      <img src="@/assets/cyberplume.svg" alt="CyberPlume Logo" height="30" class="mr-3 ml-3" />
-      <v-tabs v-model="activeTab" align-tabs="center">
+    <v-app-bar app color="surface" density="comfortable" v-if="!isDistractionFree" elevation="0" class="app-bar">
+      <div class="d-flex align-center ml-3 mr-2 brand">
+        <v-avatar color="primary" size="36" class="mr-2 brand-avatar" rounded="lg">
+          <IconFeather size="20" color="white" />
+        </v-avatar>
+        <span class="brand-title text-h6">CyberPlume</span>
+      </div>
+      <v-tabs v-model="activeTab" align-tabs="start" color="primary" class="ml-2">
         <v-tab value="editor">
-          <IconFileText size="20" class="mr-2" />
+          <IconFileText size="19" class="mr-2" />
           Éditeur
         </v-tab>
         <v-tab value="characters">
-          <IconUsers size="20" class="mr-2" />
+          <IconUsers size="19" class="mr-2" />
           Personnages
         </v-tab>
         <v-tab value="sceneIdeas">
-          <IconBulb size="20" class="mr-2" />
-          Idées de Scènes
+          <IconBulb size="19" class="mr-2" />
+          Idées de scènes
         </v-tab>
         <v-tab value="config">
-          <IconSettings size="20" class="mr-2" />
+          <IconSettings size="19" class="mr-2" />
           Configuration
         </v-tab>
       </v-tabs>
       <v-spacer />
-      <v-btn icon class="mr-3" title="Se déconnecter" @click="handleLogout">
-        <IconLogout size="20" />
-      </v-btn>
+      <v-chip
+        v-if="isGuest"
+        color="secondary"
+        variant="tonal"
+        size="small"
+        prepend-icon="mdi-account-outline"
+        class="mr-2"
+        title="Session invité : accès local sans clé API de l'application"
+      >
+        Invité
+      </v-chip>
+      <v-tooltip location="bottom" :text="isDark ? 'Passer en thème clair' : 'Passer en thème sombre'">
+        <template v-slot:activator="{ props }">
+          <v-btn icon variant="text" v-bind="props" class="mr-1" :aria-label="isDark ? 'Passer en thème clair' : 'Passer en thème sombre'" @click="toggleTheme">
+            <component :is="isDark ? IconSun : IconMoon" size="20" />
+          </v-btn>
+        </template>
+      </v-tooltip>
+      <v-tooltip location="bottom" text="Se déconnecter">
+        <template v-slot:activator="{ props }">
+          <v-btn icon variant="text" v-bind="props" class="mr-3" aria-label="Se déconnecter" @click="handleLogout">
+            <IconLogout size="20" />
+          </v-btn>
+        </template>
+      </v-tooltip>
     </v-app-bar>
 
 
@@ -121,12 +155,21 @@ import {
 } from 'vuetify/components';
 
 // Import des icônes Tabler
-import { IconFileText, IconUsers, IconSettings, IconBulb, IconLogout } from '@tabler/icons-vue'; // Ajout de IconBulb
+import { IconFileText, IconUsers, IconSettings, IconBulb, IconLogout, IconFeather, IconSun, IconMoon } from '@tabler/icons-vue';
 import { config } from '@/config.js';
 import { useAuth } from '@/composables/useAuth.js';
+import { useTheme } from 'vuetify';
+
+// Thème clair/sombre (persisté en localStorage, restauré dans plugins/vuetify.js)
+const vuetifyTheme = useTheme();
+const isDark = computed(() => vuetifyTheme.global.name.value === 'cyberPlumeDark');
+const toggleTheme = () => {
+  vuetifyTheme.global.name.value = isDark.value ? 'cyberPlumeTheme' : 'cyberPlumeDark';
+  try { localStorage.setItem('cyberplume_theme', isDark.value ? 'dark' : 'light'); } catch { /* stockage indisponible */ }
+};
 
 // Session : cookie HttpOnly posé par le backend, aucune clé dans le bundle.
-const { isAuthenticated, authReady, checkSession, logout } = useAuth();
+const { isAuthenticated, isGuest, authReady, checkSession, logout } = useAuth();
 
 const handleAuthenticated = () => {
   activeTab.value = 'editor';
@@ -259,6 +302,16 @@ const updateGlobalAISettings = (settings) => {
 <style>
 .distraction-free .v-main {
   padding: 0 !important;
+}
+
+/* Barre d'application : surface claire séparée du papier par un filet */
+.app-bar {
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+}
+.brand-title {
+  font-family: 'Merriweather', Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 /* Assure que l'éditeur TipTap hérite de la taille de police globale */

@@ -112,13 +112,21 @@ def build_action_prompt(request: GenerationRequest) -> str:
     if action == "raccourcir":
         return f"Raccourcis le texte suivant en conservant l'essentiel :\n\n---\n{prompt}\n---\n\nVersion raccourcie :"
     if action == "développer":
-        return f"Développe l'idée ou le texte suivant de manière détaillée et cohérente :\n\n---\n{prompt}\n---\n\nDéveloppement :"
+        return f"""Développe le texte suivant de manière détaillée et cohérente, en 1 ou 2 paragraphes (environ 150 à 300 mots ; si le texte source fait déjà plus de 200 mots, vise environ le double de sa longueur). Termine par une phrase complète — ne coupe jamais la dernière phrase au milieu.
+
+---
+{prompt}
+---
+
+Développement :"""
     if action == "continuer":
         return f"""Voici un extrait de texte. Écris UNIQUEMENT la suite directe et cohérente, en respectant ces consignes :
 1. Ne répète pas le texte fourni
 2. Maintiens le style, le ton et la cohérence narrative
 3. Tiens compte du contexte des personnages si disponible
 4. Fais une continuation fluide et naturelle
+5. Écris environ 200 à 300 mots : 1 ou 2 paragraphes, séparés par une ligne vide.
+6. Termine par une phrase complète — ne coupe jamais la dernière phrase au milieu, même si tu approches de la limite de longueur.
 
 Texte à continuer :
 ---

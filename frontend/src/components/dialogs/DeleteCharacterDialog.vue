@@ -12,7 +12,7 @@
       </v-card-text>
       <v-card-actions>
         <v-spacer></v-spacer>
-        <v-btn color="grey darken-1" text @click="closeDeleteConfirmDialog" :disabled="isDeleting">
+        <v-btn variant="text" @click="closeDeleteConfirmDialog" :disabled="isDeleting">
           Annuler
         </v-btn>
         <v-btn

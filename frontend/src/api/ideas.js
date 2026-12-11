@@ -1,6 +1,8 @@
-/** Idées de scènes. */
+/** Scènes générées par IA. */
 import { api } from './client.js';
 
 export const ideasApi = {
-  generateSceneIdeas: (requestData) => api.post('/ideas/scene/generate', requestData),
+  // `signal` (AbortSignal) permet d'arrêter une génération en cours.
+  generateSceneIdeas: (requestData, signal) =>
+    api.post('/ideas/scene/generate', requestData, { signal }),
 };
