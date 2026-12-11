@@ -203,8 +203,6 @@ cyberplume/
 
 ## Soutenir CyberPlume
 
-Si vous appréciez CyberPlume ou que vous me suivez sur ma chaîne Youtube dédiée à l'IA et que vous souhaitez me soutenir, vous pouvez le faire via Patreon. Votre soutien est grandement apprécié !
-
-[![Soutenir sur Patreon](https://img.shields.io/badge/Patreon-F96854?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/houssenmoshine)
+Si vous appréciez CyberPlume ou que vous me suivez sur ma chaîne Youtube dédiée à l'IA et que vous souhaitez me soutenir, vous pouvez le faire via ma page : https://multipolaris.github.io/houssen.html — votre soutien est grandement apprécié !
 
 Licence Apache-2.0 (voir [`LICENSE`](LICENSE)).
